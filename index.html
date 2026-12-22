@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitPlan – Übungen &amp; Trainingspläne</title>
+<meta name="claude:search" content="FitPlan ist eine deutsche Home-Workout-App mit Körpergewicht-Übungen ohne Geräte, jeweils mit Strichmännchen-Bild, Zielmuskeln und Anleitung. Man filtert nach Muskelgruppen über eine Körperkarte und erstellt sich einen eigenen Trainingsplan. Fitness-Tracker, Workout-Planer.">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FitPlan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top no-print">
+  <div class="wrap bar">
+    <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Fit<b>Plan</b></span></div>
+    <nav class="tabs" aria-label="Bereiche">
+      <button class="tab active" data-view="lib" type="button">Übungen</button>
+      <button class="tab" data-view="plan" type="button">Trainingsplan</button>
+    </nav>
+    <button id="themeBtn" class="btn icon" type="button" title="Hell/Dunkel wechseln" aria-label="Hell/Dunkel wechseln">&#9680;</button>
+  </div>
+</header>
+
+<main class="wrap no-print">
+  <section id="view-lib" class="view">
+    <h1>Übungsbibliothek</h1>
+    <p class="hint">Alle Übungen funktionieren zu Hause ohne Geräte und ohne Hilfsmittel: du brauchst nur deinen Körper und den Boden.</p>
+    <div class="libtop">
+      <div class="card filters">
+        <div class="frow">
+          <input id="q" type="search" placeholder="Übung oder Muskel suchen …" aria-label="Suche">
+          <select id="fLevel" aria-label="Niveau"><option value="">Alle Niveaus</option><option>Anfänger</option><option>Fortgeschritten</option></select>
+        </div>
+        <div class="chiphead"><span>Muskelgruppe</span><button type="button" id="clearMuscles" class="link">Auswahl löschen</button></div>
+        <div id="chips" class="chips"></div>
+        <p id="count" class="hint"></p>
+      </div>
+      <div class="card map"><div id="bodymap"></div><p class="hint">Muskel anklicken zum Filtern</p></div>
+    </div>
+    <div id="exlist" class="exlist"></div>
+  </section>
+
+  <section id="view-plan" class="view" hidden>
+    <h1>Trainingsplan erstellen</h1>
+    <div class="plangrid">
+      <form id="planForm" class="card">
+        <label>Name des Plans<input id="pName" type="text" maxlength="60" placeholder="z. B. Oberkörper-Plan"></label>
+        <fieldset><legend>Ziel-Muskeln</legend><div id="pMuscles" class="checks"></div></fieldset>
+        <div class="two">
+          <label>Trainingstage<select id="pDays"></select></label>
+          <label>Niveau<select id="pLevel"><option>Anfänger</option><option>Fortgeschritten</option></select></label>
+        </div>
+        <label class="chk inline"><input type="checkbox" id="keepId"><span>Gespeicherten Plan beim Speichern überschreiben</span></label>
+        <button class="btn primary big" type="submit">Plan generieren</button>
+        <p id="pMsg" class="hint" role="status"></p>
+      </form>
+      <aside class="card">
+        <h2>Gespeicherte Pläne</h2>
+        <div id="saved"></div>
+      </aside>
+    </div>
+    <h2 class="edtitle">Dein Plan</h2>
+    <div id="editor"></div>
+  </section>
+</main>
+<div id="printArea"></div>
+<footer class="foot no-print">Hinweis: Allgemeine Trainingsvorschläge, keine medizinische Beratung. Bei Beschwerden bitte ärztlichen Rat einholen.</footer>
+
+<script src="data/exercises.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
