@@ -1,4 +1,5 @@
-/* Übungsdaten (alle Übungen ohne Geräte und ohne Hilfsmittel: nur Körper und Boden).
+/* Übungsdaten: ohne Geräte. equip = Körpergewicht (nur Boden), Bettkante (stabiles Bett)
+   oder Erhöhung (stabile Kiste/Stufe).
    Die Bilder werden aus den Posen (Strichmännchen) in app.js als SVG erzeugt.
    Pose: h=Hüfte [x,y], t=Rumpfwinkel (0=unten, 90=rechts, 180=oben, 270=links),
    hd=Hand-Ziel, ft=Fuß-Ziel, ft2=zweites Bein, eb/kb=Beugerichtung Ellbogen/Knie,
@@ -49,7 +50,7 @@ window.MUSCLES = [
     'Drücke die Handflächen so fest wie möglich gegeneinander.',
     'Halte die Spannung 10 bis 15 Sekunden und atme dabei ruhig weiter.',
     'Löse die Spannung langsam und wiederhole die Übung.'],
-    P({ h: [50, 32], t: 180, hd: [58, 16], ft: [51, 62], eb: 1 }), null, { timed: true }));
+    P({ h: [50, 32], t: 180, hd: [61, 17], ft: [51, 62], eb: 1 }), null, { timed: true }));
 
   /* ---------- RÜCKEN ---------- */
   X.push(E('superman', 'Superman (Rückenstrecker)', ['ruecken'], ['gesaess', 'beinbizeps'], KG, N, [
@@ -57,16 +58,16 @@ window.MUSCLES = [
     'Spanne Gesäß und unteren Rücken an.',
     'Hebe Arme, Brust und Beine gleichzeitig ein Stück vom Boden ab und halte kurz.',
     'Senke alles kontrolliert wieder ab.'],
-    P({ h: [40, 57], t: 90, hd: [80, 58], ft: [12, 58], kb: 1, eb: 1 }),
-    P({ h: [40, 52], t: 78, hd: [80, 42], ft: [12, 44], kb: 1, eb: 1 })));
+    P({ h: [40, 57], t: 90, hd: [79, 58], ft: [10, 58], toe: [6, 60], kb: 1, eb: 1 }),
+    P({ h: [40, 57], t: 104, hd: [79, 45], ft: [11, 50], toe: [6, 50], kb: 1, eb: 1 })));
 
   X.push(E('snowangel', 'Reverse Snow Angels', ['ruecken'], ['schultern', 'gesaess'], KG, N, [
     'Lege dich auf den Bauch, die Arme liegen seitlich neben dem Körper, die Handflächen zeigen nach unten.',
     'Hebe Brust und Arme leicht vom Boden ab, der Blick geht zum Boden.',
     'Führe die gestreckten Arme in einem großen Bogen über die Seite nach vorn über den Kopf, wie ein Schneeengel.',
     'Führe die Arme im gleichen Bogen zurück. Die Arme berühren den Boden nicht.'],
-    P({ h: [40, 57], t: 82, hd: [42, 57], ft: [12, 58], kb: 1, eb: 1 }),
-    P({ h: [40, 57], t: 82, hd: [78, 50], ft: [12, 58], kb: 1, eb: 1 })));
+    P({ h: [40, 57], t: 101, hd: [41, 56], ft: [10, 58], toe: [6, 60], kb: 1, eb: -1 }),
+    P({ h: [40, 57], t: 101, hd: [79, 47], ft: [10, 58], toe: [6, 60], kb: 1, eb: 1 })));
 
   X.push(E('birddog', 'Vierfüßler-Diagonalheben (Bird Dog)', ['ruecken'], ['bauch', 'gesaess'], KG, N, [
     'Gehe in den Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte.',
@@ -74,15 +75,15 @@ window.MUSCLES = [
     'Strecke gleichzeitig den rechten Arm nach vorn und das linke Bein nach hinten, bis beide waagerecht sind.',
     'Halte kurz, führe Arm und Bein zurück und wechsle die Seite.'],
     P({ h: [40, 42], t: 90, hd: [62, 60], ft: [24, 58], ft2: [26, 60], kb: 1, kb2: 1, eb: 1 }),
-    P({ h: [40, 42], t: 90, hd: [80, 42], ft: [11, 42], ft2: [26, 60], kb: 1, kb2: 1, eb: 1 })));
+    P({ h: [40, 42], t: 90, hd: [80, 42], ft: [10, 42], toe: [6, 44], ft2: [26, 60], kb: 1, kb2: 1, eb: 1 })));
 
   X.push(E('swimmer', 'Schwimmer (Bauchlage)', ['ruecken'], ['gesaess', 'schultern'], KG, N, [
     'Lege dich auf den Bauch, Arme nach vorn gestreckt, Beine gestreckt, der Blick geht zum Boden.',
     'Hebe Arme und Beine leicht vom Boden ab.',
     'Hebe abwechselnd den rechten Arm mit dem linken Bein und dann den linken Arm mit dem rechten Bein, wie beim Schwimmen.',
     'Halte den Nacken lang, die Bewegung bleibt ruhig und kontrolliert.'],
-    P({ h: [40, 55], t: 85, hd: [80, 44], ft: [12, 58], kb: 1, eb: 1 }),
-    P({ h: [40, 55], t: 85, hd: [80, 58], ft: [12, 44], kb: 1, eb: 1 }), { timed: true }));
+    P({ h: [40, 56], t: 101, hd: [79, 45], ft: [10, 57], toe: [6, 59], kb: 1, eb: 1 }),
+    P({ h: [40, 56], t: 101, hd: [79, 58], ft: [11, 48], toe: [6, 48], kb: 1, eb: 1 }), { timed: true }));
 
   /* ---------- SCHULTERN ---------- */
   X.push(E('pike', 'Pike-Liegestütze', ['schultern'], ['trizeps', 'brust'], KG, F, [
@@ -90,8 +91,8 @@ window.MUSCLES = [
     'Die Hüfte ist der höchste Punkt, Arme und Beine sind fast gestreckt.',
     'Beuge die Ellbogen und senke den Kopf kontrolliert zwischen die Hände Richtung Boden.',
     'Drücke dich wieder hoch, bis die Arme gestreckt sind.'],
-    P({ h: [34, 32], t: 53, hd: [60, 62], ft: [30, 61], eb: 1 }),
-    P({ h: [36, 34], t: 40, hd: [60, 62], ft: [31, 61], eb: 1 })));
+    P({ h: [36, 32], t: 53, hd: [61, 61], ft: [28, 61], eb: 1 }),
+    P({ h: [36, 34], t: 40, hd: [61, 61], ft: [28, 61], eb: 1 })));
 
   X.push(E('armkreisen', 'Arm-Kreisen', ['schultern'], [], KG, N, [
     'Stehe aufrecht, Füße hüftbreit, Arme zur Seite gestreckt auf Schulterhöhe.',
@@ -147,8 +148,8 @@ window.MUSCLES = [
     'Drücke die Hüfte nach oben, bis Schultern, Hüfte und Knie eine Linie bilden.',
     'Beuge die Ellbogen nach hinten und senke die Hüfte Richtung Boden.',
     'Strecke die Arme wieder und drücke die Hüfte hoch.'],
-    P({ h: [48, 49], t: 258, hd: [28, 62], ft: [72, 62], kb: -1, eb: -1 }),
-    P({ h: [46, 58], t: 250, hd: [28, 62], ft: [70, 62], kb: -1, eb: -1 })));
+    P({ h: [48, 49], t: 258, hd: [28, 62], ft: [72, 62], kb: -1, eb: 1 }),
+    P({ h: [46, 58], t: 250, hd: [28, 62], ft: [70, 62], kb: -1, eb: 1 })));
 
   X.push(E('sphinx', 'Sphinx-Liegestütze (Trizeps-Extension)', ['trizeps'], ['schultern', 'bauch'], KG, N, [
     'Gehe in den Unterarmstütz, die Unterarme liegen am Boden, der Körper ist gerade.',
@@ -179,8 +180,8 @@ window.MUSCLES = [
     'Drücke den unteren Rücken fest in den Boden.',
     'Hebe die gestreckten Beine, bis sie senkrecht nach oben zeigen.',
     'Senke sie langsam wieder ab, kurz vor dem Boden stoppen.'],
-    P({ h: [58, 57], t: 270, hd: [36, 58], ft: [88, 59], eb: 1 }),
-    P({ h: [58, 57], t: 270, hd: [36, 58], ft: [60, 28], eb: 1 })));
+    P({ h: [58, 57], t: 270, hd: [57, 60], ft: [88, 58], toe: [90, 53], eb: 1 }),
+    P({ h: [58, 57], t: 270, hd: [57, 60], ft: [59, 27], toe: [54, 26], eb: 1 })));
 
   X.push(E('deadbug', 'Käfer (Dead Bug)', ['bauch'], [], KG, N, [
     'Lege dich auf den Rücken, die Arme zeigen senkrecht zur Decke, die Knie sind 90 Grad gebeugt über der Hüfte.',
@@ -204,8 +205,8 @@ window.MUSCLES = [
     'Schiebe die Hüfte nach hinten und beuge die Knie.',
     'Gehe so tief, wie es der gerade Rücken zulässt; die Knie zeigen in Richtung der Fußspitzen.',
     'Drücke dich kraftvoll wieder nach oben.'],
-    P({ h: [50, 32], t: 180, hd: [64, 14], ft: [51, 62], eb: 1 }),
-    P({ h: [40, 45], t: 140, hd: [66, 28], ft: [49, 62], eb: 1 })));
+    P({ h: [50, 32], t: 180, hd: [69, 14], ft: [51, 62], eb: 1 }),
+    P({ h: [37, 47], t: 140, hd: [69, 31], ft: [51, 61], toe: [57, 62], eb: 1 })));
 
   X.push(E('ausfallschritt', 'Ausfallschritte', ['quadrizeps', 'gesaess'], ['beinbizeps'], KG, N, [
     'Stehe aufrecht, die Hände an der Hüfte oder vor der Brust.',
@@ -213,15 +214,15 @@ window.MUSCLES = [
     'Das hintere Knie geht Richtung Boden, das vordere Knie bleibt über dem Fuß.',
     'Drücke dich kraftvoll zurück in den Stand und wechsle das Bein.'],
     P({ h: [50, 31], t: 180, hd: [52, 31], ft: [52, 62], ft2: [48, 62], eb: 1 }),
-    P({ h: [50, 44], t: 180, hd: [52, 44], ft: [68, 62], ft2: [30, 60], kb: -1, kb2: 1, eb: 1 })));
+    P({ h: [50, 44], t: 180, hd: [52, 44], ft: [68, 62], ft2: [30, 60], kb: -1, kb2: -1, eb: 1 })));
 
   X.push(E('sprungkniebeuge', 'Sprung-Kniebeugen', ['quadrizeps', 'gesaess'], ['waden'], KG, F, [
     'Stehe schulterbreit und gehe in eine tiefe Kniebeuge, die Arme sind nach hinten geschwungen.',
     'Springe explosiv nach oben und schwinge die Arme nach vorn oben.',
     'Lande weich auf den Fußballen und gehe sofort wieder in die Kniebeuge.',
     'Mache 8 bis 12 Sprünge, bei Knieproblemen lieber normale Kniebeugen.'],
-    P({ h: [40, 45], t: 140, hd: [66, 28], ft: [49, 62], eb: 1 }),
-    P({ h: [50, 18], t: 180, hd: [56, 4], ft: [50, 44], toe: [56, 48], eb: 1 })));
+    P({ h: [37, 47], t: 140, hd: [32, 42], ft: [51, 61], toe: [57, 62], eb: 1 }),
+    P({ h: [50, 22], t: 180, hd: [62, -9], ft: [49, 51], toe: [52, 56], eb: 1 })));
 
   X.push(E('seitausfall', 'Seitliche Ausfallschritte', ['quadrizeps', 'gesaess'], ['beinbizeps'], KG, N, [
     'Stehe aufrecht, Füße hüftbreit, die Hände vor der Brust.',
@@ -237,16 +238,16 @@ window.MUSCLES = [
     'Drücke die Ferse des Standbeins in den Boden und hebe die Hüfte an.',
     'Oben bilden Schultern, Hüfte und das gestreckte Bein eine Linie; Gesäß fest anspannen, die Hüfte bleibt gerade.',
     'Senke die Hüfte kontrolliert ab, nach allen Wiederholungen Seitenwechsel.'],
-    P({ h: [56, 58], t: 270, hd: [48, 60], ft: [70, 61], ft2: [80, 38], kb: -1, eb: 1 }),
-    P({ h: [53, 48], t: 300, hd: [46, 60], ft: [70, 61], ft2: [79, 33], kb: -1, eb: 1 })));
+    P({ h: [56, 58], t: 270, hd: [56, 61], ft: [70, 61], ft2: [80, 38], kb: -1, eb: 1 }),
+    P({ h: [53, 48], t: 300, hd: [55, 61], ft: [70, 61], ft2: [79, 33], kb: -1, eb: 1 })));
 
   X.push(E('fersenbruecke', 'Fersen-Hüftbrücke (Zehen angezogen)', ['beinbizeps', 'gesaess'], ['ruecken'], KG, N, [
     'Lege dich auf den Rücken, die Beine sind aufgestellt, die Füße etwas weiter von der Hüfte entfernt als bei der normalen Brücke.',
     'Ziehe die Zehen nach oben, nur die Fersen berühren den Boden.',
     'Drücke über die Fersen die Hüfte nach oben und spanne Beinrückseite und Gesäß fest an.',
     'Senke die Hüfte kontrolliert ab, ohne ganz abzulegen.'],
-    P({ h: [56, 58], t: 270, hd: [48, 60], ft: [74, 61], toe: [79, 56], kb: -1, eb: 1 }),
-    P({ h: [52, 47], t: 300, hd: [45, 60], ft: [74, 61], toe: [79, 56], kb: -1, eb: 1 })));
+    P({ h: [56, 58], t: 270, hd: [56, 61], ft: [74, 61], toe: [79, 56], kb: -1, eb: 1 }),
+    P({ h: [52, 47], t: 300, hd: [55, 61], ft: [74, 61], toe: [79, 56], kb: -1, eb: 1 })));
 
   X.push(E('goodmorning', 'Good Mornings (Rumpfbeuge)', ['beinbizeps'], ['gesaess', 'ruecken'], KG, N, [
     'Stehe schulterbreit, Knie leicht gebeugt, die Hände liegen locker hinter dem Kopf.',
@@ -270,8 +271,8 @@ window.MUSCLES = [
     'Drücke die Fersen in den Boden und hebe die Hüfte an.',
     'Oben bilden Schultern, Hüfte und Knie eine Linie; Gesäß fest anspannen.',
     'Senke die Hüfte kontrolliert, ohne ganz abzulegen.'],
-    P({ h: [56, 58], t: 270, hd: [48, 60], ft: [70, 61], kb: -1, eb: 1 }),
-    P({ h: [53, 48], t: 300, hd: [46, 60], ft: [70, 61], kb: -1, eb: 1 })));
+    P({ h: [56, 58], t: 270, hd: [56, 61], ft: [70, 61], kb: -1, eb: 1 }),
+    P({ h: [53, 48], t: 300, hd: [55, 61], ft: [70, 61], kb: -1, eb: 1 })));
 
   X.push(E('donkeykick', 'Donkey Kicks (Vierfüßlerstand)', ['gesaess'], ['beinbizeps'], KG, N, [
     'Gehe in den Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte.',
@@ -279,7 +280,7 @@ window.MUSCLES = [
     'Drücke ein Bein gebeugt oder gestreckt nach hinten oben, bis die Hüfte gestreckt ist.',
     'Senke das Bein kontrolliert und mache alle Wiederholungen, dann Seitenwechsel.'],
     P({ h: [40, 42], t: 90, hd: [62, 60], ft: [24, 58], ft2: [26, 60], kb: 1, kb2: 1, eb: 1 }),
-    P({ h: [40, 42], t: 90, hd: [62, 60], ft: [14, 38], ft2: [26, 60], kb: 1, kb2: 1, eb: 1 })));
+    P({ h: [40, 42], t: 90, hd: [62, 60], ft: [23, 25], toe: [18, 25], ft2: [26, 60], kb: -1, kb2: 1, eb: 1 })));
 
   /* ---------- WADEN ---------- */
   X.push(E('wadenheben', 'Wadenheben beidbeinig', ['waden'], [], KG, N, [
@@ -304,7 +305,135 @@ window.MUSCLES = [
     'Lande weich auf den Fußballen und springe sofort wieder ab.',
     'Mache 20 bis 30 Sprünge am Stück, lande leise.'],
     P({ h: [50, 31], t: 180, hd: [54, 24], ft: [50, 60], toe: [56, 62], eb: 1 }),
-    P({ h: [50, 17], t: 180, hd: [54, 10], ft: [50, 46], toe: [56, 52], eb: 1 })));
+    P({ h: [50, 21], t: 180, hd: [54, 14], ft: [50, 50], toe: [56, 56], eb: 1 })));
+
+  /* ---------- HOCHBETT (Bettkante) ---------- */
+  var BK = 'Bettkante', EH = 'Erhöhung';
+  var SICHER = 'Prüfe zuerst: Das Bett steht fest, ist an der Wand verankert oder kippsicher, du greifst die tragende Kante (keine lose Schutzleiste) und hast Kopffreiheit zur Decke.';
+  // Bildbausteine: Hochbettkante und Kiste/Stufe
+  var HOCHBETT = [['bench', 51, -1, 43, 6], ['line', 91, 5, 91, 61]];
+  function KISTE(x, y, w) { return ['bench', x, y, w, 62 - y]; }
+  // Hang mit nach hinten angewinkelten Unterschenkeln und obere Position
+  var HANG = { h: [49, 40], t: 180, hd: [51, 0], ft: [37, 55], toe: [35, 59], eb: 1, props: HOCHBETT };
+  var OBEN = { h: [45, 23], t: 180, hd: [51, 0], ft: [33, 38], toe: [31, 42], eb: 1, props: HOCHBETT };
+  var MITKISTE = HOCHBETT.concat([KISTE(16, 50, 22)]);
+
+  X.push(E('klimmzug_hochbett', 'Klimmzüge am Hochbett', ['ruecken'], ['bizeps', 'schultern'], BK, F, [
+    SICHER,
+    'Greife die Kante etwas weiter als schulterbreit mit den Handflächen von dir weg und winkle die Unterschenkel nach hinten an, bis du mit gestreckten Armen frei hängst.',
+    'Ziehe zuerst die Schultern nach unten, dann den Körper hoch, bis das Kinn auf Höhe der Kante oder darüber ist.',
+    'Lass dich kontrolliert wieder ab, ohne zu schwingen.'],
+    P(HANG), P(OBEN)));
+
+  X.push(E('klimmzug_hochbett_untergriff', 'Klimmzüge im Untergriff am Hochbett', ['bizeps', 'ruecken'], ['schultern'], BK, F, [
+    SICHER,
+    'Greife die Kante schulterbreit im Untergriff (Handflächen zeigen zu dir) und hänge dich mit angewinkelten Unterschenkeln aus. Findest du so keinen sicheren Halt, nimm den Obergriff.',
+    'Ziehe dich hoch, bis das Kinn auf Höhe der Kante oder darüber ist, die Ellbogen bleiben eng am Körper.',
+    'Senke dich langsam ab, bis die Arme fast gestreckt sind.'],
+    P(HANG), P(OBEN)));
+
+  X.push(E('klimmzug_beinhilfe', 'Klimmzüge mit Fußunterstützung', ['ruecken'], ['bizeps'], BK, N, [
+    SICHER,
+    'Greife die Kante und stelle die Füße auf eine stabile Erhöhung oder den Boden, die Knie sind gebeugt.',
+    'Ziehe dich mit den Armen hoch und drücke mit den Beinen nur so viel nach, wie du wirklich brauchst.',
+    'Senke dich langsam ab. Mit der Zeit helfen die Beine immer weniger.'],
+    P({ h: [49, 40], t: 180, hd: [51, 0], ft: [36, 49], eb: 1, props: MITKISTE }),
+    P({ h: [45, 23], t: 180, hd: [51, 0], ft: [31, 49], eb: 1, props: MITKISTE })));
+
+  X.push(E('klimmzug_negativ', 'Negative Klimmzüge am Hochbett', ['ruecken'], ['bizeps'], BK, F, [
+    SICHER,
+    'Stelle dich auf die stabile Erhöhung, greife die Kante und bringe dich mit einem Schritt oder kleinen Absprung nach oben, das Kinn ist über der Kante.',
+    'Winkle die Unterschenkel an und lass dich in 3 bis 5 Sekunden langsam ab, bis die Arme gestreckt sind.',
+    'Steige wieder auf die Erhöhung, statt dich hochzuziehen, und beginne von vorn.'],
+    P({ h: [45, 23], t: 180, hd: [51, 0], ft: [31, 49], eb: 1, props: MITKISTE }),
+    P({ h: [49, 40], t: 180, hd: [51, 0], ft: [37, 55], toe: [35, 59], eb: 1, props: MITKISTE })));
+
+  X.push(E('klimmzug_halten', 'Klimmzug-Halten am Hochbett', ['ruecken'], ['bizeps'], BK, F, [
+    SICHER,
+    'Steige mit Hilfe der Erhöhung in die obere Klimmzug-Position, das Kinn ist auf Höhe der Kante.',
+    'Löse die Füße, winkle die Unterschenkel an und halte die Position, Schulterblätter nach unten.',
+    'Atme ruhig weiter, halte 5 bis 20 Sekunden und lass dich dann langsam ab.'],
+    P(OBEN), null, { timed: true }));
+
+  X.push(E('haengen_hochbett', 'Aktives Hängen am Hochbett', ['ruecken'], ['schultern'], BK, N, [
+    SICHER,
+    'Greife die Kante schulterbreit und winkle die Unterschenkel nach hinten an, bis du frei hängst.',
+    'Ziehe die Schulterblätter nach unten, weg von den Ohren, die Arme bleiben gestreckt.',
+    'Halte 10 bis 30 Sekunden und stelle dann die Füße wieder ab.'],
+    P(HANG), null, { timed: true }));
+
+  X.push(E('knieheben_hang', 'Knieheben im Hang', ['bauch'], ['schultern'], BK, F, [
+    SICHER,
+    'Hänge dich mit gestreckten Armen an die Kante, die Unterschenkel sind nach hinten angewinkelt.',
+    'Spanne den Bauch an und ziehe die Knie nach vorn oben bis etwa auf Hüfthöhe.',
+    'Senke die Beine langsam wieder ab, ohne zu schwingen.'],
+    P(HANG),
+    P({ h: [49, 40], t: 180, hd: [51, 0], ft: [56, 53], toe: [59, 56], eb: 1, props: HOCHBETT })));
+
+  X.push(E('schraeg_rudern_bett', 'Schräges Rudern an der Hochbettkante', ['ruecken'], ['bizeps'], BK, N, [
+    SICHER,
+    'Greife die Kante, setze die Füße nach vorn unter das Bett und lehne dich mit gestrecktem Körper und gestreckten Armen nach hinten.',
+    'Ziehe die Brust zur Kante, die Schulterblätter gehen dabei zusammen.',
+    'Lass dich langsam zurücksinken. Je weiter die Füße vorn stehen, desto schwerer; achte darauf, dass sie nicht wegrutschen.'],
+    P({ h: [52, 36], t: 213, hd: [51, 1], ft: [68, 61], toe: [72, 57], eb: 1, props: HOCHBETT }),
+    P({ h: [57, 33], t: 202, hd: [51, 1], ft: [68, 61], toe: [72, 57], eb: 1, props: HOCHBETT })));
+
+  /* ---------- ERHÖHUNG ---------- */
+  X.push(E('dips_erhoeht', 'Dips an der Erhöhung', ['trizeps'], ['schultern', 'brust'], EH, N, [
+    'Setze dich auf die stabile Erhöhung, die nicht kippen oder wegrutschen kann, und stütze die Hände neben der Hüfte auf.',
+    'Rutsche mit dem Gesäß vor die Kante, die Füße stehen vor dir am Boden.',
+    'Beuge die Ellbogen nach hinten bis etwa 90 Grad und senke dich dicht an der Kante ab, die Schultern bleiben tief.',
+    'Drücke dich wieder hoch. Je weiter die Füße vorn stehen, desto schwerer wird die Übung.'],
+    P({ h: [39, 45], t: 189, hd: [33, 45], ft: [64, 61], eb: 1, props: [KISTE(8, 46, 25)] }),
+    P({ h: [39, 54], t: 189, hd: [33, 45], ft: [64, 61], eb: 1, props: [KISTE(8, 46, 25)] })));
+
+  X.push(E('hipthrust_erhoeht', 'Hip Thrust an der Erhöhung', ['gesaess'], ['beinbizeps'], EH, N, [
+    'Setze dich vor die etwa kniehohe, stabile Erhöhung (am besten an der Wand) und lehne die Schulterblätter dagegen, die Füße stehen hüftbreit am Boden.',
+    'Drücke die Fersen in den Boden und hebe die Hüfte an.',
+    'Oben bilden Schultern, Hüfte und Knie eine Linie; Kinn leicht zur Brust, Gesäß fest anspannen.',
+    'Senke die Hüfte kontrolliert ab, ohne ganz abzusetzen.'],
+    P({ h: [46, 59], t: 221, hd: [52, 56], ft: [66, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] }),
+    P({ h: [53, 44], t: 270, hd: [48, 43], ft: [68, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] })));
+
+  X.push(E('liegestuetze_erhoeht', 'Erhöhte Liegestütze (Hände oben)', ['brust'], ['trizeps', 'schultern'], EH, N, [
+    'Stütze die Hände etwas weiter als schulterbreit auf eine stabile Erhöhung, die nicht wegrutschen kann.',
+    'Gehe mit den Füßen zurück, bis der Körper eine gerade Linie bildet.',
+    'Senke die Brust kontrolliert zur Kante, die Ellbogen zeigen schräg nach hinten.',
+    'Drücke dich wieder hoch. Je höher die Hände, desto leichter ist die Übung.'],
+    P({ h: [56, 39], t: 134, hd: [75, 43], ft: [34, 60], eb: 1, props: [KISTE(70, 44, 24)] }),
+    P({ h: [61, 45.5], t: 120, hd: [76, 43], ft: [34, 60], eb: 1, props: [KISTE(70, 44, 24)] })));
+
+  X.push(E('liegestuetze_fuesse_hoch', 'Liegestütze mit erhöhten Füßen', ['brust'], ['trizeps', 'schultern'], EH, F, [
+    'Lege die Fußspitzen auf eine stabile Erhöhung und stütze die Hände schulterbreit am Boden auf.',
+    'Spanne Bauch und Gesäß an, der Körper bildet eine gerade Linie ohne Hohlkreuz.',
+    'Senke die Brust kontrolliert Richtung Boden.',
+    'Drücke dich kraftvoll wieder hoch. Je höher die Füße, desto schwerer ist die Übung.'],
+    P({ h: [49, 43.5], t: 91, hd: [69, 62], ft: [19, 44], toe: [18, 47], eb: 1, props: [KISTE(5, 48, 19)] }),
+    P({ h: [49, 50], t: 78, hd: [69, 62], ft: [19, 44], toe: [18, 47], eb: 1, props: [KISTE(5, 48, 19)] })));
+
+  X.push(E('stepups', 'Step-ups (Aufsteigen auf die Erhöhung)', ['quadrizeps'], ['gesaess'], EH, N, [
+    'Stelle dich vor die stabile Erhöhung und setze einen Fuß vollständig darauf.',
+    'Drücke dich über die Ferse des oberen Beins hoch, möglichst ohne dich mit dem unteren Fuß abzustoßen.',
+    'Strecke oben Hüfte und Knie und stelle den zweiten Fuß dazu.',
+    'Steige kontrolliert wieder ab und wechsle nach allen Wiederholungen das Bein.'],
+    P({ h: [49, 34], t: 172, hd: [52, 33], ft: [61, 49], ft2: [45, 61], eb: 1, props: [KISTE(54, 50, 30)] }),
+    P({ h: [63, 20], t: 180, hd: [65, 19], ft: [64, 49], ft2: [61, 49], eb: 1, props: [KISTE(54, 50, 30)] })));
+
+  X.push(E('bulgarisch', 'Bulgarische Kniebeuge', ['quadrizeps'], ['gesaess', 'beinbizeps'], EH, F, [
+    'Stelle dich mit dem Rücken zur Erhöhung, etwa einen großen Schritt davor, und lege einen Fußrücken darauf ab.',
+    'Der vordere Fuß steht fest, der Oberkörper ist aufrecht oder leicht nach vorn geneigt.',
+    'Beuge das vordere Knie, bis der Oberschenkel etwa waagerecht ist, das hintere Knie geht Richtung Boden.',
+    'Drücke dich über den vorderen Fuß hoch und wechsle nach allen Wiederholungen das Bein.'],
+    P({ h: [49, 33], t: 174, hd: [52, 32], ft: [59, 61], ft2: [26, 44], kb2: -1, eb: 1, props: [KISTE(10, 46, 20)] }),
+    P({ h: [46, 47], t: 166, hd: [49, 46], ft: [62, 61], ft2: [24, 44], kb2: -1, eb: 1, props: [KISTE(10, 46, 20)] })));
+
+  X.push(E('waden_erhoeht', 'Wadenheben an der Stufenkante', ['waden'], [], EH, N, [
+    'Stelle dich mit den Fußballen auf die Kante einer stabilen Stufe und halte dich an Wand oder Möbel fest.',
+    'Senke die Fersen langsam unter die Stufenkante, bis die Waden gedehnt sind.',
+    'Drücke dich so hoch wie möglich auf die Zehenspitzen und halte kurz.',
+    'Senke die Fersen wieder kontrolliert ab.'],
+    P({ h: [50, 28], t: 180, hd: [66, 17], ft: [50, 58], toe: [58, 54], eb: 1, props: [KISTE(54, 55.5, 28), ['line', 68, 8, 68, 55]] }),
+    P({ h: [51, 20], t: 180, hd: [66, 12], ft: [51, 50], toe: [58, 54], eb: 1, props: [KISTE(54, 55.5, 28), ['line', 68, 8, 68, 55]] })));
 
   window.EXERCISES = X;
 })();

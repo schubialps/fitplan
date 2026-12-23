@@ -82,7 +82,8 @@ function showView(v) {
 $$('.tab').forEach(function (b) { b.addEventListener('click', function () { showView(b.dataset.view); }); });
 
 /* ====== Übungsbibliothek ====== */
-var filt = { muscles: [], q: "", level: "" };
+var filt = { muscles: [], q: "", level: "", equip: "" };
+function equipOf(e) { return e.equip || 'Körpergewicht'; }
 
 function buildChips() {
   $('#chips').innerHTML = MUSCLES.map(function (m) {
@@ -105,8 +106,9 @@ function syncFilters() {
 function matches(e) {
   if (filt.muscles.length && !filt.muscles.some(function (m) { return e.primary.indexOf(m) >= 0 || e.secondary.indexOf(m) >= 0; })) return false;
   if (filt.level && e.level !== filt.level) return false;
+  if (filt.equip && equipOf(e) !== filt.equip) return false;
   if (filt.q) {
-    var hay = (e.name + ' ' + mlist(e.primary) + ' ' + mlist(e.secondary)).toLowerCase();
+    var hay = (e.name + ' ' + mlist(e.primary) + ' ' + mlist(e.secondary) + ' ' + equipOf(e)).toLowerCase();
     if (hay.indexOf(filt.q.toLowerCase()) < 0) return false;
   }
   return true;
@@ -114,9 +116,10 @@ function matches(e) {
 function exCard(e) {
   return '<article class="card ex" id="ex-' + e.id + '"><div class="exfig">' + figureSVG(e) + '</div><div class="exbody">' +
     '<h3>' + esc(e.name) + '</h3>' +
-    '<div class="tags"><span class="tag lvl' + (e.level === 'Anfänger' ? ' easy' : ' hard') + '">' + e.level + '</span></div>' +
+    '<div class="tags"><span class="tag lvl' + (e.level === 'Anfänger' ? ' easy' : ' hard') + '">' + e.level + '</span>' + (equipOf(e) !== 'Körpergewicht' ? '<span class="tag equip">' + esc(equipOf(e)) + '</span>' : '') + '</div>' +
     '<p class="mus"><b>Primär:</b> ' + mlist(e.primary) + (e.secondary.length ? '<br><b>Sekundär:</b> ' + mlist(e.secondary) : '') + '</p>' +
-    '<ol class="steps">' + e.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div></article>';
+    '<ol class="steps">' + e.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
+    '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button></div></article>';
 }
 function renderLibrary() {
   var list = EXERCISES.filter(matches);
@@ -157,11 +160,13 @@ function initLibrary() {
   $('#clearMuscles').addEventListener('click', function () { filt.muscles = []; syncFilters(); });
   $('#q').addEventListener('input', function (e) { filt.q = e.target.value.trim(); renderLibrary(); });
   $('#fLevel').addEventListener('change', function (e) { filt.level = e.target.value; renderLibrary(); });
+  $('#fEquip').addEventListener('change', function (e) { filt.equip = e.target.value; renderLibrary(); });
   renderLibrary();
 }
 
 /* ====== Trainingsplan ====== */
 var LS_KEY = 'fitness_plans_v1';
+var EQ_KEY = 'fit_equip';
 var ORDER = ['brust', 'trizeps', 'schultern', 'ruecken', 'bizeps', 'bauch', 'quadrizeps', 'beinbizeps', 'gesaess', 'waden'];
 var cur = null;
 var plans = [];
@@ -179,14 +184,28 @@ function buildPlanForm() {
 }
 function generate(o) {
   var warn = [];
-  var allowed = EXERCISES.filter(function (e) { return (o.level === 'Fortgeschritten' || e.level === 'Anfänger'); });
+  var have = o.equip || {};
+  var allowed = EXERCISES.filter(function (e) {
+    var q = equipOf(e);
+    if (q === 'Bettkante' && !have.bett) return false;
+    if (q === 'Erhöhung' && !have.erh) return false;
+    return o.level === 'Fortgeschritten' || e.level === 'Anfänger';
+  });
+  // Körpergewichts- und Hilfsmittelübungen abwechseln, damit beide im Plan landen.
+  function mix(list) {
+    var kg = list.filter(function (e) { return equipOf(e) === 'Körpergewicht'; });
+    var eq = list.filter(function (e) { return equipOf(e) !== 'Körpergewicht'; });
+    var out = [];
+    for (var i = 0; i < Math.max(kg.length, eq.length); i++) { if (kg[i]) out.push(kg[i]); if (eq[i]) out.push(eq[i]); }
+    return out;
+  }
   function pool(m) {
     var p = allowed.filter(function (e) { return e.primary.indexOf(m) >= 0; });
     if (!p.length) {
       p = allowed.filter(function (e) { return e.secondary.indexOf(m) >= 0; });
-      warn.push('Für ' + MLABEL[m] + ' gibt es mit diesem Niveau nur wenige oder keine passenden Übungen.');
+      warn.push('Für ' + MLABEL[m] + ' gibt es mit diesem Niveau und diesen Hilfsmitteln nur wenige oder keine passenden Übungen.');
     }
-    return p;
+    return mix(p);
   }
   var ms = ORDER.filter(function (k) { return o.muscles.indexOf(k) >= 0; });
   var n = o.days, groups = [];
@@ -223,7 +242,7 @@ function onGenerate(ev) {
   var msg = $('#pMsg'); msg.textContent = '';
   if (!muscles.length) { msg.textContent = 'Bitte wähle mindestens einen Muskel aus.'; return; }
   var level = $('#pLevel').value, days = +$('#pDays').value;
-  var g = generate({ muscles: muscles, level: level, days: days });
+  var g = generate({ muscles: muscles, level: level, days: days, equip: readEquip() });
   var name = $('#pName').value.trim() || 'Mein Trainingsplan';
   cur = { id: cur && cur.id && $('#keepId').checked ? cur.id : null, name: name, level: level, days: g.days, created: Date.now() };
   msg.textContent = g.warn.join(' ');
@@ -251,6 +270,7 @@ function renderEditor() {
         '<label class="num">Sätze<input type="number" min="1" max="10" data-f="sets" value="' + it.sets + '"></label>' +
         '<label class="num">Wdh.<input type="text" data-f="reps" value="' + esc(it.reps) + '"></label>' +
         '<label class="num">Pause (s)<input type="number" min="0" max="600" step="5" data-f="rest" value="' + it.rest + '"></label>' +
+        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button>' +
         '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button></div>';
     });
     var addOpts = MUSCLES.map(function (m) {
@@ -324,8 +344,17 @@ function renderSaved() {
       '<div class="btns"><button class="btn open" type="button">Öffnen</button><button class="btn danger delplan" type="button">Löschen</button></div></div>';
   }).join('');
 }
+function readEquip() { return { bett: $('#pBed').checked, erh: $('#pRaise').checked }; }
+function initEquip() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(EQ_KEY)); } catch (x) { s = null; }
+  if (s) { $('#pBed').checked = s.bett !== false; $('#pRaise').checked = s.erh !== false; }
+  ['#pBed', '#pRaise'].forEach(function (id) {
+    $(id).addEventListener('change', function () { localStorage.setItem(EQ_KEY, JSON.stringify(readEquip())); });
+  });
+}
 function initPlanner() {
-  buildPlanForm();
+  buildPlanForm(); initEquip();
   $('#planForm').addEventListener('submit', onGenerate);
   $('#saved').addEventListener('click', function (ev) {
     var item = ev.target.closest('.saveditem'); if (!item) return;

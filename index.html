@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FitPlan – Übungen &amp; Trainingspläne</title>
-<meta name="claude:search" content="FitPlan ist eine deutsche Home-Workout-App mit Körpergewicht-Übungen ohne Geräte, jeweils mit Strichmännchen-Bild, Zielmuskeln und Anleitung. Man filtert nach Muskelgruppen über eine Körperkarte und erstellt sich einen eigenen Trainingsplan. Fitness-Tracker, Workout-Planer.">
+<meta name="claude:search" content="FitPlan ist eine deutsche Home-Workout-App mit Körpergewicht-Übungen: die meisten ohne Geräte, einige mit Bettkante oder Erhöhung. Jede Übung hat ein Strichmännchen-Bild, Zielmuskeln und Anleitung. Man filtert nach Muskelgruppen über eine Körperkarte, erstellt sich einen eigenen Trainingsplan und stoppt Zeiten mit Stoppuhr und Countdown. Fitness-Tracker, Workout-Planer.">
 <meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,6 +22,7 @@
     <nav class="tabs" aria-label="Bereiche">
       <button class="tab active" data-view="lib" type="button">Übungen</button>
       <button class="tab" data-view="plan" type="button">Trainingsplan</button>
+      <button class="tab" data-view="timer" type="button">Timer</button>
     </nav>
     <button id="themeBtn" class="btn icon" type="button" title="Hell/Dunkel wechseln" aria-label="Hell/Dunkel wechseln">&#9680;</button>
   </div>
@@ -30,12 +31,13 @@
 <main class="wrap no-print">
   <section id="view-lib" class="view">
     <h1>Übungsbibliothek</h1>
-    <p class="hint">Alle Übungen funktionieren zu Hause ohne Geräte und ohne Hilfsmittel: du brauchst nur deinen Körper und den Boden.</p>
+    <p class="hint">Die meisten Übungen funktionieren zu Hause ohne Geräte: du brauchst nur deinen Körper und den Boden. Für einige nutzt du eine Bettkante oder eine Erhöhung.</p>
     <div class="libtop">
       <div class="card filters">
         <div class="frow">
           <input id="q" type="search" placeholder="Übung oder Muskel suchen …" aria-label="Suche">
           <select id="fLevel" aria-label="Niveau"><option value="">Alle Niveaus</option><option>Anfänger</option><option>Fortgeschritten</option></select>
+          <select id="fEquip" aria-label="Hilfsmittel"><option value="">Alle Hilfsmittel</option><option value="Körpergewicht">Ohne Hilfsmittel (Körpergewicht)</option><option>Bettkante</option><option>Erhöhung</option></select>
         </div>
         <div class="chiphead"><span>Muskelgruppe</span><button type="button" id="clearMuscles" class="link">Auswahl löschen</button></div>
         <div id="chips" class="chips"></div>
@@ -56,6 +58,10 @@
           <label>Trainingstage<select id="pDays"></select></label>
           <label>Niveau<select id="pLevel"><option>Anfänger</option><option>Fortgeschritten</option></select></label>
         </div>
+        <fieldset><legend>Hilfsmittel</legend><div class="checks">
+          <label class="chk"><input type="checkbox" id="pBed" checked><span>Bettkante vorhanden</span></label>
+          <label class="chk"><input type="checkbox" id="pRaise" checked><span>Erhöhung vorhanden</span></label>
+        </div></fieldset>
         <label class="chk inline"><input type="checkbox" id="keepId"><span>Gespeicherten Plan beim Speichern überschreiben</span></label>
         <button class="btn primary big" type="submit">Plan generieren</button>
         <p id="pMsg" class="hint" role="status"></p>
@@ -68,11 +74,63 @@
     <h2 class="edtitle">Dein Plan</h2>
     <div id="editor"></div>
   </section>
+
+  <section id="view-timer" class="view" hidden>
+    <h1>Timer</h1>
+    <div class="card timer">
+      <div id="timerModes" class="modes" role="group" aria-label="Timer-Art">
+        <button type="button" class="btn" data-mode="sw">Stoppuhr</button>
+        <button type="button" class="btn" data-mode="cd">Countdown</button>
+      </div>
+      <div id="swPanel">
+        <p id="swName" class="tname"></p>
+        <div id="swTime" class="tdisplay" role="timer" aria-live="off">00:00.0</div>
+        <div class="tbtns">
+          <button type="button" id="swStart" class="btn primary">Start</button>
+          <button type="button" id="swLap" class="btn">Runde</button>
+          <button type="button" id="swReset" class="btn">Zurücksetzen</button>
+        </div>
+        <ol id="swLaps" class="laps" reversed></ol>
+      </div>
+      <div id="cdPanel" hidden>
+        <p id="cdName" class="tname"></p>
+        <div id="cdTime" class="tdisplay" role="timer" aria-live="off">01:00</div>
+        <p id="cdDone" class="tdone" hidden>Fertig!</p>
+        <div id="cdPresets" class="presets" role="group" aria-label="Schnellwahl in Sekunden">
+          <button type="button" class="chip" data-s="30">30 s</button>
+          <button type="button" class="chip" data-s="45">45 s</button>
+          <button type="button" class="chip" data-s="60">60 s</button>
+          <button type="button" class="chip" data-s="90">90 s</button>
+          <button type="button" class="chip" data-s="120">120 s</button>
+        </div>
+        <label class="cdown">Eigene Zeit in Sekunden<input id="cdSec" type="number" inputmode="numeric" min="1" max="5999" value="60"></label>
+        <div class="tbtns">
+          <button type="button" id="cdStart" class="btn primary">Start</button>
+          <button type="button" id="cdReset" class="btn">Zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 <div id="printArea"></div>
+<div id="timerBar" class="timerbar no-print" role="region" aria-label="Laufende Timer" hidden>
+  <div id="barSw" class="barrow">
+    <button type="button" class="bargo" data-mode="sw"><span id="barSwName" class="barname">Stoppuhr</span><span id="barSwTime" class="bartime">00:00.0</span></button>
+    <button type="button" id="barSwPause" class="btn">Pause</button>
+    <button type="button" id="barSwStop" class="btn danger">Stopp</button>
+  </div>
+  <div id="barCd" class="barrow">
+    <button type="button" class="bargo" data-mode="cd"><span id="barCdName" class="barname">Countdown</span><span id="barCdTime" class="bartime">00:00</span></button>
+    <button type="button" id="barCdPause" class="btn">Pause</button>
+    <button type="button" id="barCdStop" class="btn danger">Stopp</button>
+  </div>
+</div>
+<div id="toast" class="toast no-print" role="status" hidden></div>
+<div id="timerLive" class="sronly" role="status" aria-live="assertive"></div>
 <footer class="foot no-print">Hinweis: Allgemeine Trainingsvorschläge, keine medizinische Beratung. Bei Beschwerden bitte ärztlichen Rat einholen.</footer>
 
 <script src="data/exercises.js"></script>
 <script src="app.js"></script>
+<script src="timer.js"></script>
 </body>
 </html>
