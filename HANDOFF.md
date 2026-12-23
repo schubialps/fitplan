@@ -7,7 +7,7 @@ Deutsche Home-Workout-Web-App: Übungen mit Zielmuskeln + Strichmännchen-Bild, 
 - Plain HTML/CSS/JS, kein Build: index.html, style.css, app.js, timer.js, data/exercises.js
 - 49 Übungen: 34 nur Körper + Boden, 8 am Hochbett (equip 'Bettkante'), 7 an der Erhöhung (equip 'Erhöhung')
 - Hochbett: Hang nur mit angewinkelten Unterschenkeln möglich, Übungen sind darauf ausgelegt
-- Timer-Tab: Stoppuhr mit Runden, Countdown mit Ton; "Zeit stoppen" je Übung, "Pause" je Planzeile, Leiste unten
+- Timer-Tab: Stoppuhr mit Runden, Countdown mit Ton; "Zeit stoppen" je Übung, "Start" und "Pause" je Planzeile (lösen sich ab), Leiste unten
 - Filter: Suche, Muskel, Niveau, Hilfsmittel; Planer berücksichtigt vorhandene Hilfsmittel
 - Strichmännchen-Posen überarbeitet (Kniebeugen, Beinheben, Bauchlage u. a.)
 - GitHub: https://github.com/schubialps/fitplan, live: https://schubialps.github.io/fitplan/

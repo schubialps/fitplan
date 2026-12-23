@@ -270,7 +270,8 @@ function renderEditor() {
         '<label class="num">Sätze<input type="number" min="1" max="10" data-f="sets" value="' + it.sets + '"></label>' +
         '<label class="num">Wdh.<input type="text" data-f="reps" value="' + esc(it.reps) + '"></label>' +
         '<label class="num">Pause (s)<input type="number" min="0" max="600" step="5" data-f="rest" value="' + it.rest + '"></label>' +
-        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button>' +
+        '<div class="rtimer no-print"><button type="button" class="btn primary startbtn no-print" title="Zeit für diese Übung stoppen" aria-label="Zeit für diese Übung starten">&#9654; Start</button>' +
+        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button></div>' +
         '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button></div>';
     });
     var addOpts = MUSCLES.map(function (m) {

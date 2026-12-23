@@ -118,14 +118,16 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
   .libtop, .plangrid { grid-template-columns: minmax(0, 1fr); }
   .exlist { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 560px) {
-  .card.ex { grid-template-columns: 1fr; }
-  .frow { grid-template-columns: 1fr; }
+@media (max-width: 800px) {
   .row { grid-template-columns: 70px repeat(3, minmax(0, 1fr)); }
   .rmain { grid-column: 2 / 5; }
   .row .del { grid-row: 1; grid-column: 4; justify-self: end; }
-  .row .restbtn { grid-row: 1; grid-column: 2 / 4; justify-self: end; }
+  .rtimer { grid-row: 1; grid-column: 2 / 4; }
   .rthumb { grid-row: 1; }
+}
+@media (max-width: 560px) {
+  .card.ex { grid-template-columns: 1fr; }
+  .frow { grid-template-columns: 1fr; }
   .two { grid-template-columns: 1fr; }
 }
 
@@ -133,7 +135,8 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
 /* Timer */
 .tag.equip { background: rgba(249,115,22,.16); color: var(--text); }
 .stopbtn { margin-top: 10px; min-height: 44px; }
-.restbtn { min-height: 44px; }
+.rtimer { display: flex; gap: 8px; }
+.rtimer .btn { min-height: 44px; white-space: nowrap; }
 #editor { scroll-margin-top: 64px; }
 .timer { max-width: 520px; margin: 0 auto 30px; text-align: center; }
 .modes, .tbtns, .presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

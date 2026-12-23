@@ -184,11 +184,12 @@
   }
   function rest(sec, name) {
     sec = Math.floor(+sec);
-    if (!(sec >= 1)) { toast('Für diese Übung ist keine Pause eingestellt.'); return; }
+    if (!(sec >= 1)) { toast('Für diese Übung ist keine Pause eingestellt.'); return false; }
     unlockAudio();
     cd.dur = sec * 1000; cd.state = 'idle'; cd.name = name ? 'Pause: ' + name : 'Pause';
     $('#cdSec').value = sec;
     setMode('cd'); cdStart();
+    return true;
   }
 
   /* ---------- Ereignisse ---------- */
@@ -227,10 +228,13 @@
     if (b) timeExercise(EXBYID[b.dataset.ex].name);
   });
   $('#editor').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.restbtn'); if (!b) return;
+    var b = ev.target.closest('.restbtn, .startbtn'); if (!b) return;
     var row = b.closest('.row');
     var it = cur.days[+row.dataset.d].items[+row.dataset.i];
-    rest(it.rest, EXBYID[it.exId].name);
+    var name = EXBYID[it.exId].name;
+    // Im Plan lösen sich Übung und Pause ab, es läuft immer nur eine Zeit.
+    if (b.classList.contains('startbtn')) { cdReset(); timeExercise(name); }
+    else if (rest(it.rest, name)) swReset();
   });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
