@@ -2,8 +2,9 @@
    oder Erhöhung (stabile Kiste/Stufe).
    Die Bilder werden aus den Posen (Strichmännchen) in app.js als SVG erzeugt.
    Pose: h=Hüfte [x,y], t=Rumpfwinkel (0=unten, 90=rechts, 180=oben, 270=links),
-   hd=Hand-Ziel, ft=Fuß-Ziel, ft2=zweites Bein, eb/kb=Beugerichtung Ellbogen/Knie,
-   toe=Zehenposition. Arbeitsfläche je Pose: 100 x 62 (Boden bei y=62). */
+   hd=Hand-Ziel, ft=Fuß-Ziel, ft2=zweites Bein, nk=Kopfwinkel (sonst wie t), eb/kb=Beugerichtung Ellbogen/Knie,
+   toe=Zehenposition. front=Ansicht von vorn (ft rechts, ft2 links im Bild), force=Kraftpfeile [x1,y1,x2,y2].
+   Arbeitsfläche je Pose: 100 x 62 (Boden bei y=62). */
 window.MUSCLES = [
   { key: 'brust', label: 'Brust' },
   { key: 'ruecken', label: 'Rücken' },
@@ -50,7 +51,7 @@ window.MUSCLES = [
     'Drücke die Handflächen so fest wie möglich gegeneinander.',
     'Halte die Spannung 10 bis 15 Sekunden und atme dabei ruhig weiter.',
     'Löse die Spannung langsam und wiederhole die Übung.'],
-    P({ h: [50, 32], t: 180, hd: [61, 17], ft: [51, 62], eb: 1 }), null, { timed: true }));
+    P({ front: true, h: [50, 31.2], hd: [50, 21], ft: [55, 61], ft2: [45, 61], force: [[27, 21, 36, 21], [73, 21, 64, 21]] }), null, { timed: true }));
 
   /* ---------- RÜCKEN ---------- */
   X.push(E('superman', 'Superman (Rückenstrecker)', ['ruecken'], ['gesaess', 'beinbizeps'], KG, N, [
@@ -91,8 +92,8 @@ window.MUSCLES = [
     'Die Hüfte ist der höchste Punkt, Arme und Beine sind fast gestreckt.',
     'Beuge die Ellbogen und senke den Kopf kontrolliert zwischen die Hände Richtung Boden.',
     'Drücke dich wieder hoch, bis die Arme gestreckt sind.'],
-    P({ h: [36, 32], t: 53, hd: [61, 61], ft: [28, 61], eb: 1 }),
-    P({ h: [36, 34], t: 40, hd: [61, 61], ft: [28, 61], eb: 1 })));
+    P({ h: [42, 32.2], t: 52, nk: 5, hd: [69, 61], ft: [34, 61], eb: 1 }),
+    P({ h: [46, 35], t: 48, nk: 50, hd: [69, 61], ft: [34, 61], eb: 1 })));
 
   X.push(E('armkreisen', 'Arm-Kreisen', ['schultern'], [], KG, N, [
     'Stehe aufrecht, Füße hüftbreit, Arme zur Seite gestreckt auf Schulterhöhe.',
@@ -124,7 +125,7 @@ window.MUSCLES = [
     'Ziehe die Hände mit voller Kraft auseinander, ohne die Finger zu lösen.',
     'Halte die Spannung 10 bis 15 Sekunden, die Ellbogen bleiben am Körper.',
     'Löse langsam. Ehrlich gesagt: Bizeps trainiert man ohne Geräte nur begrenzt, diese Übung ist eine Ergänzung.'],
-    P({ h: [50, 32], t: 180, hd: [58, 26], ft: [51, 62], eb: 1 }), null, { timed: true }));
+    P({ front: true, h: [50, 31.2], hd: [50, 26], ft: [55, 61], ft2: [45, 61], force: [[36, 24, 27, 24], [64, 24, 73, 24]] }), null, { timed: true }));
 
   X.push(E('bizeps_liegestuetze', 'Bizeps-Liegestütze (Finger nach hinten)', ['bizeps'], ['brust', 'schultern'], KG, F, [
     'Gehe in die Liegestützposition, drehe die Hände aber so, dass die Finger zu den Füßen zeigen. Beginne wenn nötig auf den Knien.',
@@ -229,8 +230,8 @@ window.MUSCLES = [
     'Mache einen großen Schritt zur Seite und beuge dabei das Knie dieses Beins, das andere Bein bleibt gestreckt.',
     'Schiebe die Hüfte nach hinten, der Oberkörper bleibt aufrecht, beide Füße zeigen nach vorn.',
     'Drücke dich kraftvoll zurück in den Stand, dann zur anderen Seite.'],
-    P({ h: [50, 32], t: 180, hd: [52, 22], ft: [47, 62], ft2: [53, 62], eb: 1 }),
-    P({ h: [56, 42], t: 180, hd: [58, 32], ft: [68, 62], ft2: [30, 62], kb: -1, eb: 1 })));
+    P({ front: true, h: [50, 31.2], hd: [50, 21], ft: [55, 61], ft2: [45, 61] }),
+    P({ front: true, h: [60, 44], hd: [60, 33], ft: [72, 61], ft2: [32.4, 61] })));
 
   /* ---------- BEINBIZEPS ---------- */
   X.push(E('bruecke_einbeinig', 'Einbeinige Hüftbrücke', ['beinbizeps', 'gesaess'], ['bauch'], KG, F, [
@@ -392,8 +393,8 @@ window.MUSCLES = [
     'Drücke die Fersen in den Boden und hebe die Hüfte an.',
     'Oben bilden Schultern, Hüfte und Knie eine Linie; Kinn leicht zur Brust, Gesäß fest anspannen.',
     'Senke die Hüfte kontrolliert ab, ohne ganz abzusetzen.'],
-    P({ h: [46, 59], t: 221, hd: [52, 56], ft: [66, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] }),
-    P({ h: [53, 44], t: 270, hd: [48, 43], ft: [68, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] })));
+    P({ h: [46, 59], t: 221, hd: [39, 61], ft: [66, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] }),
+    P({ h: [53, 44], t: 270, hd: [53, 43], ft: [68, 61], kb: -1, eb: 1, props: [KISTE(8, 47, 24)] })));
 
   X.push(E('liegestuetze_erhoeht', 'Erhöhte Liegestütze (Hände oben)', ['brust'], ['trizeps', 'schultern'], EH, N, [
     'Stütze die Hände etwas weiter als schulterbreit auf eine stabile Erhöhung, die nicht wegrutschen kann.',
@@ -434,6 +435,60 @@ window.MUSCLES = [
     'Senke die Fersen wieder kontrolliert ab.'],
     P({ h: [50, 28], t: 180, hd: [66, 17], ft: [50, 58], toe: [58, 54], eb: 1, props: [KISTE(54, 55.5, 28), ['line', 68, 8, 68, 55]] }),
     P({ h: [51, 20], t: 180, hd: [66, 12], ft: [51, 50], toe: [58, 54], eb: 1, props: [KISTE(54, 55.5, 28), ['line', 68, 8, 68, 55]] })));
+
+  /* ---------- Was bringt die Übung nach etwa 4 Wochen? (bei 2–3 Einheiten pro Woche) ---------- */
+  var MONAT = {
+    liegestuetze: 'Du schaffst meist spürbar mehr Wiederholungen am Stück, Brust und Trizeps werden kräftiger und der Rumpf bleibt stabiler.',
+    knie_liegestuetze: 'Die Grundkraft in Brust und Armen wächst, oft klappen dann die ersten sauberen normalen Liegestütze.',
+    brustpresse_iso: 'Du kannst die Brust bewusster anspannen und länger Druck halten. Für Muskelaufbau bringen Liegestütze mehr.',
+    superman: 'Der untere Rücken ermüdet langsamer und aufrechtes Sitzen und Stehen kann leichter fallen.',
+    snowangel: 'Oberer Rücken und hintere Schultern werden ausdauernder, die Schultern bewegen sich kontrollierter.',
+    birddog: 'Du hältst das Gleichgewicht sicherer und der Rumpf bleibt bei Bewegungen von Armen und Beinen ruhiger.',
+    swimmer: 'Der ganze Rücken hält länger durch und das Zusammenspiel von Armen und Beinen wird flüssiger.',
+    pike: 'Schultern und Trizeps werden kräftiger, du kommst tiefer oder schaffst mehr Wiederholungen. Gute Vorbereitung auf den Handstand.',
+    armkreisen: 'Die Schultern werden ausdauernder und fühlen sich beweglicher an. Als Aufwärmübung top, für viel Muskelaufbau zu leicht.',
+    schulterklopfen: 'Du wackelst im Stütz deutlich weniger, Schultern und Rumpf werden stabiler.',
+    selbstwiderstand: 'Der Bizeps wird etwas kräftiger, wenn du wirklich fest dagegenhältst. Klimmzüge im Untergriff bringen mehr.',
+    handzug_iso: 'Du hältst die Spannung länger und spürst den Bizeps besser. Sichtbarer Aufbau ist damit allein kaum zu erwarten.',
+    bizeps_liegestuetze: 'Vordere Schulter und Arme werden kräftiger. Die Handgelenke brauchen Zeit, steigere dich langsam.',
+    diamant: 'Der Trizeps wird deutlich gefordert, normale Liegestütze fühlen sich danach leichter an.',
+    boden_dips: 'Der Trizeps wird kräftiger und du schaffst mehr Wiederholungen. Eine gute Vorstufe zu Dips an der Erhöhung.',
+    sphinx: 'Die Streckkraft im Trizeps wächst und der Rumpf bleibt dabei besser gespannt.',
+    crunch: 'Die Bauchmuskeln werden ausdauernder und kräftiger. Bauchfett verschwindet dadurch nicht gezielt, dafür zählt vor allem die Ernährung.',
+    plank: 'Du hältst den Stütz meist deutlich länger und die Körpermitte wird stabiler, auch für andere Übungen.',
+    beinheben_liegend: 'Bauch und Hüftbeuger werden kräftiger, der untere Rücken bleibt leichter am Boden.',
+    deadbug: 'Du kontrollierst die Körpermitte besser und hältst den unteren Rücken sicherer am Boden.',
+    mountain: 'Die Ausdauer verbessert sich spürbar, du kommst später außer Atem und der Rumpf bleibt ruhiger.',
+    kniebeuge_kg: 'Oberschenkel und Gesäß werden ausdauernder, Treppensteigen fällt leichter und du kommst sauberer in die Tiefe.',
+    ausfallschritt: 'Die Beine werden kräftiger und du stehst sicherer, Unterschiede zwischen links und rechts können kleiner werden.',
+    sprungkniebeuge: 'Du springst kraftvoller ab, landest kontrollierter und verbesserst deine Ausdauer.',
+    seitausfall: 'Seitliche Bewegungen werden sicherer, die Innenseiten der Oberschenkel kräftiger und oft beweglicher.',
+    bruecke_einbeinig: 'Gesäß und hintere Oberschenkel werden kräftiger, die Hüfte bleibt auf einem Bein stabiler.',
+    fersenbruecke: 'Die hinteren Oberschenkel werden kräftiger und verkrampfen bei der Übung meist seltener.',
+    goodmorning: 'Du lernst das saubere Vorbeugen aus der Hüfte, das hilft beim Heben im Alltag.',
+    kreuzheben_einbein: 'Das Gleichgewicht wird merklich besser, die Rückseite der Beine kräftiger und beweglicher.',
+    glutebridge: 'Du spannst das Gesäß gezielter an und wirst dort kräftiger, danach ist die einbeinige Variante dran.',
+    donkeykick: 'Du steuerst das Gesäß besser an und hältst den Rumpf ruhiger. Für mehr Aufbau später zu schwereren Übungen wechseln.',
+    wadenheben: 'Die Waden halten länger durch und die Sprunggelenke werden stabiler. Sichtbares Wachstum dauert hier besonders lange.',
+    wadenheben_einbein: 'Die Waden werden kräftiger und du stehst auf einem Bein deutlich sicherer.',
+    wadensprung: 'Die Füße federn besser, du springst leichter und deine Ausdauer steigt. Langsam steigern, die Sehnen brauchen Zeit.',
+    klimmzug_hochbett: 'Oft sind ein bis einige Wiederholungen mehr drin, Rücken, Bizeps und Griff werden kräftiger.',
+    klimmzug_hochbett_untergriff: 'Bizeps und Rücken werden deutlich gefordert, oft schaffst du einige Wiederholungen mehr.',
+    klimmzug_beinhilfe: 'Du brauchst weniger Hilfe von den Beinen und kommst dem ersten freien Klimmzug näher.',
+    klimmzug_negativ: 'Du lässt dich langsamer und kontrollierter ab. Das ist einer der besten Wege zum ersten eigenen Klimmzug.',
+    klimmzug_halten: 'Du hältst dich länger oben, der oberste Teil des Klimmzugs wird stärker.',
+    haengen_hochbett: 'Der Griff hält deutlich länger und du kontrollierst die Schulterblätter besser. Die Basis für Klimmzüge.',
+    knieheben_hang: 'Bauch und Griff werden kräftiger, du hebst die Knie höher und schwingst weniger.',
+    schraeg_rudern_bett: 'Oberer Rücken und Bizeps werden kräftiger, das hilft bei der Haltung und auf dem Weg zum Klimmzug.',
+    dips_erhoeht: 'Der Trizeps wird kräftiger und du schaffst mehr Wiederholungen. Bei Schulterschmerzen nicht so tief gehen.',
+    hipthrust_erhoeht: 'Das Gesäß wird spürbar kräftiger, die Hüftstreckung hilft beim Laufen, Springen und Treppensteigen.',
+    liegestuetze_erhoeht: 'Brust und Arme werden kräftiger, bald reicht eine niedrigere Erhöhung oder schon der Boden.',
+    liegestuetze_fuesse_hoch: 'Obere Brust und Schultern werden kräftiger, normale Liegestütze fühlen sich leichter an.',
+    stepups: 'Treppen und Anstiege fallen leichter, jedes Bein wird einzeln kräftiger und stabiler.',
+    bulgarisch: 'Oberschenkel und Gesäß werden deutlich kräftiger und das Gleichgewicht besser. Am Anfang ist Muskelkater normal.',
+    waden_erhoeht: 'Die Waden werden kräftiger und die Sprunggelenke beweglicher, weil du über den vollen Weg arbeitest.'
+  };
+  X.forEach(function (e) { e.month = MONAT[e.id] || ''; });
 
   window.EXERCISES = X;
 })();

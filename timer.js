@@ -2,7 +2,7 @@
 /* ====== Timer: Stoppuhr und Countdown ======
    Zeiten werden aus Zeitstempeln (Date.now) berechnet, nicht aus gezählten Ticks. */
 (function () {
-  var sw = { state: 'idle', base: 0, since: 0, laps: [], name: '' };          // idle | run | pause
+  var sw = { state: 'idle', base: 0, since: 0, laps: [], name: '', item: null };          // idle | run | pause
   var cd = { state: 'idle', dur: 60000, left: 60000, end: 0, name: '' };      // idle | run | pause | done
   var mode = 'sw', tick = null, audio = null, lock = null, lockPending = false, toastT = null;
 
@@ -84,8 +84,13 @@
     document.body.style.paddingBottom = show ? $('#timerBar').offsetHeight + 'px' : '';
   }
   function render() {
-    setText('#swStart', sw.state === 'run' ? 'Pause' : sw.state === 'pause' ? 'Weiter' : 'Start');
+    var hold = sw.item ? 'Anhalten' : 'Pause';
+    setText('#swStart', sw.state === 'run' ? hold : sw.state === 'pause' ? 'Weiter' : 'Start');
     $('#swLap').disabled = sw.state !== 'run';
+    setText('#swReset', sw.item ? 'Fertig' : 'Zurücksetzen');
+    setText('#barSwStop', sw.item ? 'Fertig' : 'Stopp');
+    $('#barSwStop').classList.toggle('danger', !sw.item);
+    $('#barSwStop').classList.toggle('primary', !!sw.item);
     $('#swReset').disabled = sw.state === 'idle';
     setText('#swName', sw.name ? 'Übung: ' + sw.name : '');
     var prev = 0;
@@ -107,7 +112,7 @@
     $('#barCd').hidden = cd.state === 'idle';
     setText('#barSwName', sw.name || 'Stoppuhr');
     setText('#barCdName', cd.name || 'Countdown');
-    setText('#barSwPause', sw.state === 'run' ? 'Pause' : 'Weiter');
+    setText('#barSwPause', sw.state === 'run' ? hold : 'Weiter');
     setText('#barCdPause', cd.state === 'run' ? 'Pause' : 'Weiter');
     $('#barCdPause').hidden = cd.state === 'done';
 
@@ -137,7 +142,13 @@
   function swStart() { if (sw.state === 'run') return; sw.since = Date.now(); sw.state = 'run'; render(); }
   function swPause() { if (sw.state !== 'run') return; sw.base = swMs(); sw.state = 'pause'; render(); }
   function swToggle() { if (sw.state === 'run') swPause(); else swStart(); }
-  function swReset() { sw.state = 'idle'; sw.base = 0; sw.laps = []; sw.name = ''; render(); }
+  function swReset() { sw.state = 'idle'; sw.base = 0; sw.laps = []; sw.name = ''; sw.item = null; render(); }
+  // Satz fertig: Die eingestellte Pause startet automatisch.
+  function swDone() {
+    var it = sw.item, name = sw.name;
+    swReset();
+    if (it && it.rest >= 1) rest(it.rest, name);
+  }
   function swLap() { if (sw.state !== 'run') return; sw.laps.push(swMs()); render(); }
 
   /* ---------- Countdown ---------- */
@@ -177,9 +188,9 @@
   }
 
   /* ---------- Aufruf von Übungskarte und Planzeile ---------- */
-  function timeExercise(name) {
+  function timeExercise(name, item) {
     unlockAudio();
-    sw.state = 'run'; sw.base = 0; sw.since = Date.now(); sw.laps = []; sw.name = name;
+    sw.state = 'run'; sw.base = 0; sw.since = Date.now(); sw.laps = []; sw.name = name; sw.item = item;
     setMode('sw'); render();
   }
   function rest(sec, name) {
@@ -196,7 +207,7 @@
   function on(sel, fn) { $(sel).addEventListener('click', fn); }
   on('#swStart', function () { unlockAudio(); swToggle(); });
   on('#swLap', swLap);
-  on('#swReset', swReset);
+  on('#swReset', swDone);
   on('#cdStart', function () {
     unlockAudio();
     if (cd.state === 'idle' || cd.state === 'done') {
@@ -217,7 +228,7 @@
   });
   on('#barSwPause', function () { unlockAudio(); swToggle(); });
   on('#barCdPause', function () { unlockAudio(); cdToggle(); });
-  on('#barSwStop', swReset);
+  on('#barSwStop', swDone);
   on('#barCdStop', cdReset);
   $$('#timerBar .bargo').forEach(function (b) {
     b.addEventListener('click', function () { setMode(b.dataset.mode); showView('timer'); syncBar(); });
@@ -225,7 +236,9 @@
   $$('.tab').forEach(function (b) { b.addEventListener('click', syncBar); });
   $('#exlist').addEventListener('click', function (ev) {
     var b = ev.target.closest('.stopbtn');
-    if (b) timeExercise(EXBYID[b.dataset.ex].name);
+    if (!b) return;
+    var e = EXBYID[b.dataset.ex], small = e.primary[0] === 'bauch' || e.primary[0] === 'waden';
+    cdReset(); timeExercise(e.name, { rest: small ? 45 : 60 });
   });
   $('#editor').addEventListener('click', function (ev) {
     var b = ev.target.closest('.restbtn, .startbtn'); if (!b) return;
@@ -233,7 +246,7 @@
     var it = cur.days[+row.dataset.d].items[+row.dataset.i];
     var name = EXBYID[it.exId].name;
     // Im Plan lösen sich Übung und Pause ab, es läuft immer nur eine Zeit.
-    if (b.classList.contains('startbtn')) { cdReset(); timeExercise(name); }
+    if (b.classList.contains('startbtn')) { cdReset(); timeExercise(name, it); }
     else if (rest(it.rest, name)) swReset();
   });
   document.addEventListener('visibilitychange', function () {

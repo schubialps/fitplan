@@ -23,15 +23,37 @@ function ik(S, T, l1, l2, s) {
   return { mid: [S[0] + ux * a - uy * h * s, S[1] + uy * a + ux * h * s], end: T };
 }
 function pt(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+// Kraftpfeil für Halteübungen: zeigt, wohin gedrückt oder gezogen wird
+function forceArrow(x1, y1, x2, y2) {
+  var s = x2 > x1 ? -2.5 : 2.5;
+  return '<path class="force" d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + ' m' + s + ' -2.5 L' + x2 + ' ' + y2 + ' l' + s + ' 2.5"/>';
+}
+// Ansicht von vorn: beide Arme und Beine sichtbar (ft = rechts im Bild, ft2 = links im Bild)
+function frontSVG(p) {
+  var H = p.h, N = [H[0], H[1] - L_TORSO], y = N[1] + 2;
+  var line = function (a) { return '<polyline class="limb" points="' + a.map(pt).join(' ') + '"/>'; };
+  var out = '<line class="floor" x1="2" y1="62.5" x2="98" y2="62.5"/>';
+  [[1, p.ft, p.hd], [-1, p.ft2, p.hd2 || p.hd]].forEach(function (q) {
+    var s = q[0], hip = [H[0] + 3 * s, H[1]], sh = [N[0] + 6 * s, y];
+    out += leg(hip, q[1], -s, [q[1][0] + 4 * s, q[1][1] + 0.5], 'limb');
+    var arm = ik(sh, q[2], L_ARM, L_ARM, -s);
+    out += line([N, sh, arm.mid, arm.end]) + line([H, hip]);
+  });
+  out += line([H, N]) + '<circle class="head" cx="' + N[0].toFixed(1) + '" cy="' + (N[1] - 6.5).toFixed(1) + '" r="4.8"/>';
+  (p.force || []).forEach(function (f) { out += forceArrow(f[0], f[1], f[2], f[3]); });
+  return out;
+}
 function leg(H, ft, ks, toe, cls) {
   var l = ik(H, ft, L_LEG, L_LEG, ks), A = l.end;
   var tp = toe || [A[0] + 5, Math.min(62, A[1] + 2)];
   return '<polyline class="' + cls + '" points="' + pt(H) + ' ' + pt(l.mid) + ' ' + pt(A) + ' ' + pt(tp) + '"/>';
 }
 function poseSVG(p) {
+  if (p.front) return frontSVG(p);
   var H = p.h, d = dir(p.t);
   var N = [H[0] + d[0] * L_TORSO, H[1] + d[1] * L_TORSO];
-  var hc = [N[0] + d[0] * 6.5, N[1] + d[1] * 6.5];
+  var nd = p.nk == null ? d : dir(p.nk);
+  var hc = [N[0] + nd[0] * 6.5, N[1] + nd[1] * 6.5];
   var hand = p.hd || [N[0], N[1] + 19];
   var arm = ik(N, hand, L_ARM, L_ARM, p.eb == null ? 1 : p.eb);
   var ft = p.ft || [H[0], H[1] + 29];
@@ -119,6 +141,7 @@ function exCard(e) {
     '<div class="tags"><span class="tag lvl' + (e.level === 'Anfänger' ? ' easy' : ' hard') + '">' + e.level + '</span>' + (equipOf(e) !== 'Körpergewicht' ? '<span class="tag equip">' + esc(equipOf(e)) + '</span>' : '') + '</div>' +
     '<p class="mus"><b>Primär:</b> ' + mlist(e.primary) + (e.secondary.length ? '<br><b>Sekundär:</b> ' + mlist(e.secondary) : '') + '</p>' +
     '<ol class="steps">' + e.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
+    (e.month ? '<p class="month"><b>Nach etwa einem Monat:</b> ' + esc(e.month) + '</p>' : '') +
     '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button></div></article>';
 }
 function renderLibrary() {
@@ -182,14 +205,15 @@ function buildPlanForm() {
   }).join('');
   $('#pDays').innerHTML = [1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (n === 3 ? ' selected' : '') + '>' + n + (n === 1 ? ' Tag' : ' Tage') + ' pro Woche</option>'; }).join('');
 }
+function hasEquip(e, have) {
+  var q = equipOf(e);
+  return !(q === 'Bettkante' && !have.bett) && !(q === 'Erhöhung' && !have.erh);
+}
 function generate(o) {
   var warn = [];
   var have = o.equip || {};
   var allowed = EXERCISES.filter(function (e) {
-    var q = equipOf(e);
-    if (q === 'Bettkante' && !have.bett) return false;
-    if (q === 'Erhöhung' && !have.erh) return false;
-    return o.level === 'Fortgeschritten' || e.level === 'Anfänger';
+    return hasEquip(e, have) && (o.level === 'Fortgeschritten' || e.level === 'Anfänger');
   });
   // Körpergewichts- und Hilfsmittelübungen abwechseln, damit beide im Plan landen.
   function mix(list) {
@@ -249,9 +273,9 @@ function onGenerate(ev) {
   renderEditor();
   $('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function sameMuscleOptions(exId) {
+function sameMuscleOptions(exId, have) {
   var e = EXBYID[exId], k = e.primary[0];
-  return EXERCISES.filter(function (x) { return x.primary.indexOf(k) >= 0 || x.id === exId; });
+  return EXERCISES.filter(function (x) { return x.id === exId || (x.primary.indexOf(k) >= 0 && hasEquip(x, have)); });
 }
 function renderEditor() {
   var box = $('#editor');
@@ -259,12 +283,13 @@ function renderEditor() {
   var html = '<div class="edhead"><label class="grow">Planname<input id="curName" type="text" maxlength="60" value="' + esc(cur.name) + '"></label>' +
     '<div class="btns no-print"><button class="btn primary" id="savePlan" type="button">Plan speichern</button><button class="btn" id="printPlan" type="button">Drucken</button></div></div>' +
     '<p class="hint">' + esc(cur.level) + ' · ' + cur.days.length + ' Trainingstag' + (cur.days.length === 1 ? '' : 'e') + ' · Du kannst alles bearbeiten, tauschen oder entfernen.</p><div class="days">';
+  var have = readEquip();
   cur.days.forEach(function (d, di) {
     html += '<section class="card day"><h3>' + esc(d.title) + '</h3><div class="rows">';
     if (!d.items.length) html += '<p class="empty">Keine Übungen.</p>';
     d.items.forEach(function (it, ii) {
       var e = EXBYID[it.exId];
-      var opts = sameMuscleOptions(it.exId).map(function (x) { return '<option value="' + x.id + '"' + (x.id === it.exId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      var opts = sameMuscleOptions(it.exId, have).map(function (x) { return '<option value="' + x.id + '"' + (x.id === it.exId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
       html += '<div class="row" data-d="' + di + '" data-i="' + ii + '"><div class="rthumb">' + figureSVG(Object.assign({}, e, { poses: [e.poses[e.poses.length - 1]] })) + '</div>' +
         '<div class="rmain"><select class="swap" aria-label="Übung tauschen">' + opts + '</select><small>' + mlist(e.primary) + '</small></div>' +
         '<label class="num">Sätze<input type="number" min="1" max="10" data-f="sets" value="' + it.sets + '"></label>' +
@@ -275,7 +300,7 @@ function renderEditor() {
         '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button></div>';
     });
     var addOpts = MUSCLES.map(function (m) {
-      return '<optgroup label="' + m.label + '">' + EXERCISES.filter(function (x) { return x.primary[0] === m.key; }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</optgroup>';
+      return '<optgroup label="' + m.label + '">' + EXERCISES.filter(function (x) { return x.primary[0] === m.key && hasEquip(x, have); }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
     html += '</div><div class="addrow no-print"><select class="addsel" aria-label="Übung hinzufügen">' + addOpts + '</select><button type="button" class="btn addbtn" data-d="' + di + '">+ Hinzufügen</button></div></section>';
   });
@@ -351,7 +376,7 @@ function initEquip() {
   try { s = JSON.parse(localStorage.getItem(EQ_KEY)); } catch (x) { s = null; }
   if (s) { $('#pBed').checked = s.bett !== false; $('#pRaise').checked = s.erh !== false; }
   ['#pBed', '#pRaise'].forEach(function (id) {
-    $(id).addEventListener('change', function () { localStorage.setItem(EQ_KEY, JSON.stringify(readEquip())); });
+    $(id).addEventListener('change', function () { localStorage.setItem(EQ_KEY, JSON.stringify(readEquip())); if (cur) renderEditor(); });
   });
 }
 function initPlanner() {
