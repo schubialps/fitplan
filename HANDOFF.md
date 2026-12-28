@@ -1,4 +1,4 @@
-# Übergabe FitPlan (2026-12-23)
+# Übergabe FitPlan (2026-12-24)
 
 Ordner: C:\AI Projekte\fitness app
 
@@ -6,31 +6,28 @@ Ordner: C:\AI Projekte\fitness app
 Deutsche Home-Workout-Web-App: Übungen mit Zielmuskeln + Strichmännchen-Bild, Filter, Trainingsplan-Generator, Timer.
 Live: https://schubialps.github.io/fitplan/ · Repo: https://github.com/schubialps/fitplan
 
-## Erledigt (alles gepusht und live, Commit 3ac6c77)
-- Plain HTML/CSS/JS, kein Build: index.html, style.css, app.js, timer.js, data/exercises.js
-- 49 Übungen: 34 nur Körper + Boden, 8 am Hochbett (equip 'Bettkante'), 7 an der Erhöhung (equip 'Erhöhung')
-- Timer-Tab: Stoppuhr mit Runden, Countdown mit Ton, Leiste unten
-- Übungskarte: "Zeit stoppen". Trainingsplan: "Start" und "Pause" je Übung, lösen sich ab
-- Filter nach Hilfsmittel; Planer berücksichtigt Bettkante/Erhöhung
-- Viele Strichmännchen-Posen verbessert
-- QR-Code fitplan-qr.png: per Decoder geprüft, führt zur Live-Adresse
-- Globaler Skill /qr: C:\Users\Leon Schubert\.claude\skills\qr (SKILL.md, qr.ps1, lib)
+## Erledigt und live (Commit 420bfea)
+- "Fertig" nach einer Übung startet automatisch die Pause: im Plan die eingestellte Zeit, aus der Bibliothek 60 s (Bauch/Waden 45 s); "Anhalten" stoppt nur die Zeit
+- Jede der 49 Übungskarten zeigt "Nach etwa einem Monat" (Texte: MONAT in data/exercises.js)
+- Tausch-/Hinzufügen-Listen im Plan zeigen nur Übungen mit vorhandenen Hilfsmitteln; bereits gewählte bleiben
+- Posen neu: pike, hipthrust_erhoeht, seitausfall, brustpresse_iso, handzug_iso (Pose-Felder front, force, nk)
 
-## Erledigt am 2026-12-24 (gepusht, in Edge headless geprüft)
-- Tausch-/Hinzufügen-Listen zeigen nur Übungen mit vorhandenen Hilfsmitteln; bereits gewählte bleiben im Plan
-- Posen neu: pike, hipthrust_erhoeht, seitausfall, brustpresse_iso, handzug_iso (neu: Vorderansicht front, Kraftpfeile force, Kopfwinkel nk)
-- Jede Übungskarte zeigt "Nach etwa einem Monat" (MONAT in data/exercises.js)
-- "Fertig" nach einer Übung startet automatisch die Pause: im Plan die eingestellte Zeit, aus der Bibliothek 60 s (Bauch/Waden 45 s)
+## Erledigt, aber nur lokal (nicht committet, nicht live)
+- Monatstext auch unter jeder Übung im Trainingsplan und im Ausdruck (app.js, style.css); in Edge headless bei 1000 und 500 px geprüft
+- Diese HANDOFF.md und HANDOFF-2026-12-24.md
 
 ## Offen
-- Am echten Handy testen: QR-Scan, Countdown-Ton, Bildschirm bleibt an (iPhone: Stummschalter kann Ton unterdrücken, keine Vibration)
-- claude.ai-Artifact ist veraltet: https://claude.ai/artifact/8esuGoDukth3U9uP7TDg1R
+- Leon wurde gefragt, ob der Monatstext im Plan committet und gepusht werden soll; Antwort steht aus
+- Am echten Handy testen: Ton am Pausenende, Bildschirm bleibt an (iPhone: Stummschalter kann Ton unterdrücken, keine Vibration)
+- claude.ai-Artifact ist veraltet: https://claude.ai/artifact/8esuGoDukth3U9uP7TDg1R (Vorschlag: so lassen, die Live-Seite zählt)
 
 ## Entscheidungen
 - Leon hat ein Hochbett: Hang nur mit angewinkelten Unterschenkeln, daher keine liegenden Bettkanten-Übungen
 - Im Plan läuft immer nur eine Zeit (Übung oder Pause)
+- Monatstexte sind bewusst grobe Richtwerte ohne Versprechen (2–3 Einheiten pro Woche)
 
 ## Hinweise
-- Kein Node/Python installiert; Tests über Edge headless, unabhängige Läufe parallel starten
+- Kein Build, kein Node/Python; Tests über Edge headless, unabhängige Läufe parallel starten
 - Testskripte lagen im temporären Scratchpad und können weg sein
+- QR-Code fitplan-qr.png führt zur Live-Adresse und bleibt gültig
 - Veröffentlichen: git add/commit/push → Pages aktualisiert automatisch

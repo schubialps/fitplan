@@ -4,7 +4,7 @@
 (function () {
   var sw = { state: 'idle', base: 0, since: 0, laps: [], name: '', item: null };          // idle | run | pause
   var cd = { state: 'idle', dur: 60000, left: 60000, end: 0, name: '' };      // idle | run | pause | done
-  var mode = 'sw', tick = null, audio = null, lock = null, lockPending = false, toastT = null;
+  var mode = 'sw', tick = null, audio = null, lock = null, lockPending = false, toastT = null, awake = false;
 
   /* ---------- Zeit ---------- */
   function swMs() { return sw.base + (sw.state === 'run' ? Date.now() - sw.since : 0); }
@@ -50,17 +50,33 @@
     } catch (x) { /* ohne Ton weiter */ }
   }
 
+  // Einzelne kurze Töne (Kamera-Zähler und Boss-Kampf), at = Verzögerung in Sekunden
+  function tone(freq, len, at, type) {
+    if (!audio) return;
+    try {
+      if (audio.state !== 'running') audio.resume().catch(function () {});
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + (at || 0);
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t); o.stop(t + len + 0.02);
+    } catch (x) { /* ohne Ton weiter */ }
+  }
+
   /* ---------- Bildschirm wachhalten ---------- */
   function syncWake() {
     if (!navigator.wakeLock) return;
-    if (running()) {
+    if (running() || awake) {
       if (lock || lockPending || document.visibilityState !== 'visible') return;
       lockPending = true;
       try {
         navigator.wakeLock.request('screen').then(function (l) {
           lockPending = false; lock = l;
           l.addEventListener('release', function () { if (lock === l) lock = null; });
-          if (!running()) syncWake();
+          if (!running() && !awake) syncWake();
         }).catch(function () { lockPending = false; });
       } catch (x) { lockPending = false; }
     } else if (lock) {
@@ -255,6 +271,9 @@
     syncWake();
   });
   window.addEventListener('resize', syncBar);
+
+  // Für camera.js und boss.js: Ton und Wake Lock mitbenutzen
+  window.fitAudio = { unlock: unlockAudio, tone: tone, tick: function () { tone(1320, 0.12); }, keepAwake: function (on) { awake = on; syncWake(); } };
 
   setMode('sw'); render();
 })();

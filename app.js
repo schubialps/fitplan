@@ -135,14 +135,15 @@ function matches(e) {
   }
   return true;
 }
+function monthText(e) { return '<b>Nach etwa einem Monat:</b> ' + esc(e.month); }
 function exCard(e) {
   return '<article class="card ex" id="ex-' + e.id + '"><div class="exfig">' + figureSVG(e) + '</div><div class="exbody">' +
     '<h3>' + esc(e.name) + '</h3>' +
     '<div class="tags"><span class="tag lvl' + (e.level === 'Anfänger' ? ' easy' : ' hard') + '">' + e.level + '</span>' + (equipOf(e) !== 'Körpergewicht' ? '<span class="tag equip">' + esc(equipOf(e)) + '</span>' : '') + '</div>' +
     '<p class="mus"><b>Primär:</b> ' + mlist(e.primary) + (e.secondary.length ? '<br><b>Sekundär:</b> ' + mlist(e.secondary) : '') + '</p>' +
     '<ol class="steps">' + e.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
-    (e.month ? '<p class="month"><b>Nach etwa einem Monat:</b> ' + esc(e.month) + '</p>' : '') +
-    '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button></div></article>';
+    (e.month ? '<p class="month">' + monthText(e) + '</p>' : '') +
+    '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button>' + camButton(e.id) + '</div></article>';
 }
 function renderLibrary() {
   var list = EXERCISES.filter(matches);
@@ -296,8 +297,9 @@ function renderEditor() {
         '<label class="num">Wdh.<input type="text" data-f="reps" value="' + esc(it.reps) + '"></label>' +
         '<label class="num">Pause (s)<input type="number" min="0" max="600" step="5" data-f="rest" value="' + it.rest + '"></label>' +
         '<div class="rtimer no-print"><button type="button" class="btn primary startbtn no-print" title="Zeit für diese Übung stoppen" aria-label="Zeit für diese Übung starten">&#9654; Start</button>' +
-        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button></div>' +
-        '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button></div>';
+        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button>' + camButton(it.exId) + '</div>' +
+        '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button>' +
+        (e.month ? '<p class="month">' + monthText(e) + '</p>' : '') + '</div>';
     });
     var addOpts = MUSCLES.map(function (m) {
       return '<optgroup label="' + m.label + '">' + EXERCISES.filter(function (x) { return x.primary[0] === m.key && hasEquip(x, have); }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</optgroup>';
@@ -315,7 +317,7 @@ function renderPrint() {
     h += '<h2>' + esc(d.title) + '</h2><table><thead><tr><th>Übung</th><th>Muskel</th><th>Sätze</th><th>Wdh.</th><th>Pause</th></tr></thead><tbody>';
     d.items.forEach(function (it) {
       var e = EXBYID[it.exId];
-      h += '<tr><td>' + esc(e.name) + '</td><td>' + mlist(e.primary) + '</td><td>' + esc(it.sets) + '</td><td>' + esc(it.reps) + '</td><td>' + esc(it.rest) + ' s</td></tr>';
+      h += '<tr><td>' + esc(e.name) + (e.month ? '<br><small>' + monthText(e) + '</small>' : '') + '</td><td>' + mlist(e.primary) + '</td><td>' + esc(it.sets) + '</td><td>' + esc(it.reps) + '</td><td>' + esc(it.rest) + ' s</td></tr>';
     });
     h += '</tbody></table>';
   });
