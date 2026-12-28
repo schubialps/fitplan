@@ -143,7 +143,7 @@ function exCard(e) {
     '<p class="mus"><b>Primär:</b> ' + mlist(e.primary) + (e.secondary.length ? '<br><b>Sekundär:</b> ' + mlist(e.secondary) : '') + '</p>' +
     '<ol class="steps">' + e.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
     (e.month ? '<p class="month">' + monthText(e) + '</p>' : '') +
-    '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button>' + camButton(e.id) + '</div></article>';
+    '<button type="button" class="btn stopbtn no-print" data-ex="' + e.id + '">Zeit stoppen</button></div></article>';
 }
 function renderLibrary() {
   var list = EXERCISES.filter(matches);
@@ -297,7 +297,7 @@ function renderEditor() {
         '<label class="num">Wdh.<input type="text" data-f="reps" value="' + esc(it.reps) + '"></label>' +
         '<label class="num">Pause (s)<input type="number" min="0" max="600" step="5" data-f="rest" value="' + it.rest + '"></label>' +
         '<div class="rtimer no-print"><button type="button" class="btn primary startbtn no-print" title="Zeit für diese Übung stoppen" aria-label="Zeit für diese Übung starten">&#9654; Start</button>' +
-        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button>' + camButton(it.exId) + '</div>' +
+        '<button type="button" class="btn restbtn no-print" title="Pausen-Countdown starten" aria-label="Pausen-Countdown starten">Pause</button></div>' +
         '<button type="button" class="btn icon del" title="Entfernen" aria-label="Übung entfernen">&times;</button>' +
         (e.month ? '<p class="month">' + monthText(e) + '</p>' : '') + '</div>';
     });

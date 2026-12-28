@@ -131,9 +131,6 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
 @media (max-width: 560px) {
   .card.ex { grid-template-columns: 1fr; }
   .frow { grid-template-columns: 1fr; }
-  .rmain { grid-row: 1; grid-column: 2 / 5; margin-right: 50px; }
-  .rtimer { grid-row: auto; grid-column: 1 / -1; }
-  .rtimer .btn { flex: 1; }
   .two { grid-template-columns: 1fr; }
 }
 
@@ -178,94 +175,225 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
   #editor { scroll-margin-top: 112px; }
 }
 
-/* Kamera */
-.cambtn { margin-top: 10px; margin-left: 8px; min-height: 44px; }
-.rtimer .cambtn { margin: 0; }
-.rtimer { flex-wrap: wrap; }
-html.camopen, html.camopen body { overflow: hidden; }
-.cam {
-  --bg: #0f141c; --card: #182030; --text: #e8edf6; --line: #2a3447; --accent: #5b8cff; --accent-text: #0b1020; --accent-soft: #22325a;
-  position: fixed; inset: 0; z-index: 40; background: var(--bg); color: var(--text);
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head" "stage" "panel";
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+/* Kamera-Training: Knopf, Auswahlblatt und Vollbild – fast schwarz mit Goldgelb */
+.camfab {
+  position: fixed; z-index: 19; right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(var(--barh, 0px), env(safe-area-inset-bottom, 0px)) + 12px);
+  display: flex; align-items: center; gap: 9px; min-height: 56px; padding: 10px 20px 10px 16px;
+  font: inherit; font-weight: 900; text-transform: uppercase; letter-spacing: .3px; cursor: pointer;
+  color: #141002; border: 2px solid #0a0a0b; border-radius: 999px;
+  background: linear-gradient(160deg, #ffd34d, #fbb50b); box-shadow: 0 6px 22px rgba(251,181,11,.45);
 }
-.camhead { grid-area: head; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
-.camhead h2 { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
-.camhead .btn { min-height: 44px; }
-.camstage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; background: #000; }
+.camfab svg { width: 30px; height: 30px; }
+.camfab:active { transform: scale(.96); }
+.foot { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html.camopen, html.camopen body { overflow: hidden; }
+
+.cam, .pick {
+  --bg: #0a0a0b; --card: #151517; --text: #f7f5ef; --muted: #a5a29a; --line: #2e2e33; --fig: #f7f5ef; --gear: #fbb50b;
+  --accent: #fbb50b; --accent-text: #141002; --gold: #fbb50b; --ok: #34d860; --no: #ff4d4d;
+  position: fixed; inset: 0; z-index: 40; background: var(--bg); color: var(--text);
+}
+.gamebtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 8px 14px;
+  font: inherit; font-weight: 900; line-height: 1.2; cursor: pointer; pointer-events: auto;
+  color: var(--accent-text); background: linear-gradient(170deg, #ffd34d, var(--gold)); border: 2px solid transparent; border-radius: 14px;
+}
+.gamebtn.ghost { color: var(--text); background: var(--card); border-color: var(--line); }
+.gamebtn:disabled { opacity: .4; cursor: default; }
+.hudbtn { flex: none; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; cursor: pointer; pointer-events: auto; color: #fff; background: rgba(10,10,11,.72); border: 2px solid rgba(255,255,255,.28); border-radius: 50%; }
+.hudbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+.hudbtn svg.dots { fill: currentColor; stroke: none; }
+.bosstoggle { min-height: 48px; padding: 8px 14px; font: inherit; font-weight: 800; color: var(--muted); cursor: pointer; background: var(--card); border: 2px solid var(--line); border-radius: 14px; }
+.bosstoggle[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+.cam button:focus-visible, .pick button:focus-visible, .camfab:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+
+/* Auswahlblatt */
+.pick { display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); background: radial-gradient(120% 50% at 50% 0, #2a2006, var(--bg) 70%); }
+.pickhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; }
+.pickhead h2 { margin: 0; font-size: 1.45rem; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .5px; }
+.pickbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 14px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.pickbody > * { display: block; width: 100%; max-width: 760px; margin: 0 auto; }
+#pickBoss { margin-top: 12px; }
+.pickbody h3 { margin-top: 18px; margin-bottom: 8px; font-size: .9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); }
+.pickcont { width: 100%; margin-top: 12px; min-height: 60px; font-size: 1.1rem; }
+.face { position: relative; display: block; overflow: hidden; aspect-ratio: 1; border-radius: 50%; background: #26262b; }
+.face svg, .face img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.sil { fill: #5c5a55; }
+.fightcard { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 14px; align-items: center; padding: 14px; background: var(--card); border: 2px solid var(--gold); border-radius: 22px; box-shadow: 0 0 30px rgba(251,181,11,.18); }
+.fightcard .face { border: 3px solid var(--gold); }
+.fightinfo { display: grid; line-height: 1.25; min-width: 0; }
+.fightinfo small { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); }
+.fightinfo b { font-size: 1.5rem; font-size: clamp(1.1rem, 5.4vw, 1.5rem); font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; }
+.fightinfo span { color: var(--muted); font-weight: 700; }
+.fightcard .pickgo { grid-column: 1 / -1; flex-direction: column; gap: 0; min-height: 64px; font-size: 1.5rem; font-style: italic; text-transform: uppercase; }
+.fightcard .pickgo small { font-size: .8rem; font-style: normal; text-transform: none; }
+.xpline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; margin-top: 12px; font-size: .88rem; color: var(--muted); }
+.xpline b { color: var(--gold); }
+.xpbar, .bossbar { overflow: hidden; background: #2e2e33; border-radius: 7px; }
+.xpbar { height: 8px; margin-top: 3px; }
+.xpbar span, .bossbar span { display: block; height: 100%; background: linear-gradient(90deg, #ffd34d, #fbb50b); transform-origin: left; }
+.bossrow { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; max-width: 480px; margin: 12px auto 0; padding: 0; list-style: none; }
+.bossrow li { position: relative; }
+.bossrow .face { border: 2px solid var(--line); }
+.bossrow .now .face { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.bossrow .won .face { border-color: var(--ok); }
+.bossrow .won::after { content: "✓"; position: absolute; right: -2px; bottom: -4px; width: 16px; height: 16px; font-size: 12px; font-weight: 900; line-height: 16px; text-align: center; color: #06210d; background: var(--ok); border-radius: 50%; }
+.bossrow .locked .face { filter: grayscale(1) brightness(.45); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 8px; font: inherit; color: var(--text); text-align: center; cursor: pointer; background: var(--card); border: 2px solid var(--line); border-radius: 16px; }
+.tile:hover { border-color: var(--gold); }
+.tile:active { transform: scale(.97); }
+.tile .fig { pointer-events: none; }
+.tile b { font-size: .88rem; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.tile small { font-weight: 800; color: var(--gold); }
+
+/* Vollbild. camera.js setzt --sx/--sy/--sw/--sh (Platz des Kamerabilds) und .side (Querformat);
+   die sicheren Ränder sind ein Rahmen, damit alles darin liegt. */
+.cam { border: 0 solid var(--bg); border-width: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.camstage, .camview { position: absolute; left: var(--sx, 0px); top: var(--sy, 0px); width: var(--sw, 100%); height: var(--sh, 62%); }
+.camstage { overflow: hidden; background: #000; }
+.camstage::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; pointer-events: none; }
+.cam.tracked .camstage::after { border-color: var(--ok); }
 /* Video und Skelett haben dieselbe Größe, denselben Zuschnitt und dieselbe Spiegelung */
 .camstage video, .camstage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .camstage.mirror video, .camstage.mirror canvas { transform: scaleX(-1); }
-.camcount { position: absolute; top: 8px; left: 8px; min-width: 9rem; background: rgba(0,0,0,.62); color: #fff; border-radius: 18px; padding: 4px 16px 8px; text-align: center; line-height: 1; pointer-events: none; }
-.camnum { display: block; font-size: clamp(6rem, 34vmin, 15rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
-.camgoal { display: block; font-size: clamp(1.6rem, 7vmin, 3rem); font-weight: 800; white-space: nowrap; margin-bottom: 4px; }
+.camhud { position: absolute; inset: 0; pointer-events: none; }
+.camtop { position: absolute; z-index: 1; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.cam.side .camtop { left: var(--sw); }
+.camtop h2 { min-width: 0; margin: 0 auto 0 0; padding: 5px 14px; font-size: .95rem; font-weight: 900; line-height: 1.25; text-transform: uppercase; background: rgba(10,10,11,.72); border-radius: 999px; }
+
+.camview { display: flex; flex-direction: column; justify-content: flex-end; padding: 60px 8px 8px; }
+.cam.side .camview { padding-top: 8px; }
+.camdock { min-height: 0; overflow-y: auto; width: 100%; max-width: 520px; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.camdock > * { flex: none; }
+.camcard { margin: 0; width: 100%; max-width: 440px; padding: 8px 12px; text-align: center; pointer-events: auto; background: rgba(10,10,11,.92); border: 2px solid var(--line); border-radius: 16px; font-size: .92rem; line-height: 1.35; }
+.camcard p { margin: 0 0 6px; }
+#camError { border-color: var(--no); }
+.bosswin { border-color: var(--gold); }
+.bosswin p { font-size: 1.15rem; font-weight: 900; }
+.bosswin .winxp { font-size: .95rem; color: var(--gold); }
+.camtip { width: 100%; max-width: 440px; padding: 7px 12px; font: inherit; font-size: .85rem; line-height: 1.35; color: #fff; cursor: pointer; pointer-events: auto; background: rgba(10,10,11,.82); border: 2px solid var(--gold); border-radius: 14px; }
+.camfoot { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-weight: 800; line-height: 1.25; background: rgba(10,10,11,.78); border-radius: 14px; }
+.camtrack { flex: none; display: flex; align-items: center; gap: 6px; font-size: .85rem; text-transform: uppercase; }
+.camtrack::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--no); box-shadow: 0 0 8px var(--no); }
+.cam.tracked .camtrack::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.camstatus { flex: 1; min-width: 0; margin: 0; font-size: .9rem; text-align: right; }
+.cammanual { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cammanual .gamebtn { min-height: 56px; font-size: 1.6rem; }
+#camManualSlot { width: 100%; max-width: 440px; }
+#camManualSlot:empty { display: none; }
+
+.cammenu { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; background: rgba(10,10,11,.97); border-top: 2px solid var(--gold); border-radius: 22px 22px 0 0; }
+.cammenu > * { flex: none; }
+.menuhead { display: flex; align-items: center; justify-content: space-between; font-size: 1.15rem; }
+.menugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.menugrid .bosstoggle { grid-column: 1 / -1; }
+.camhint { margin: 0; font-size: .82rem; line-height: 1.35; color: var(--muted); text-align: center; }
+
+/* Zahlen- und Boss-Bereich neben bzw. unter dem Bild */
+.campanel { position: absolute; left: 0; right: 0; top: calc(var(--sy, 0px) + var(--sh, 62%)); bottom: 0; display: grid; grid-template: "boss boss" auto "count fig" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 6px; padding: 6px 10px 8px; }
+.cam.side .campanel { left: var(--sw); top: 60px; }
+.cam.noboss .campanel { grid-template-areas: "boss boss" "count count"; }
+.cam.tall:not(.noboss) .campanel { grid-template: "boss boss" auto "count count" minmax(0, 230px) "fig fig" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.bosstop { grid-area: boss; width: 100%; max-width: 620px; justify-self: center; }
+.bossline { display: flex; align-items: baseline; gap: 8px; font-weight: 900; line-height: 1.25; }
+.bossname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; font-style: italic; }
+.bosshp { flex: none; font-variant-numeric: tabular-nums; }
+.bosstime { flex: none; padding: 0 8px; font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--accent-text); background: var(--gold); border-radius: 7px; }
+.bosstime.idle { color: var(--gold); background: none; box-shadow: inset 0 0 0 2px var(--gold); }
+.bosstime.low { color: #fff; background: #d81f1f; box-shadow: none; }
+.bossbar { height: 12px; margin-top: 3px; }
+.bossbar span { transition: transform .25s; }
+
+.camcount { grid-area: count; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; }
+.camfit { flex: 0 1 230px; min-height: 0; width: 100%; container-type: size; display: grid; place-items: center; }
+.camring { position: relative; width: 120px; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: size; display: grid; place-items: center; }
+.camring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.camring circle { fill: none; stroke-width: 7; }
+.camring .track { stroke: #26262b; }
+.camring .arc { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; }
+.camnum { position: relative; font-size: 4rem; font-size: 56cqmin; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.camcount.wide .camnum { font-size: 40cqmin; }
+.camgoal { margin-top: 2px; font-size: 1.3rem; font-weight: 900; white-space: nowrap; color: var(--gold); }
 .camgoal:empty { display: none; }
-.camlabel { display: block; font-size: 1rem; font-weight: 700; }
-.camcount.done { background: rgba(21,128,61,.85); }
-.camcount.pop { animation: campop .35s ease-out; }
-@keyframes campop { 0% { transform: scale(1); } 35% { transform: scale(1.14); box-shadow: 0 0 0 6px var(--accent); } 100% { transform: scale(1); } }
-.cambottom { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 8px; justify-items: center; pointer-events: none; }
-.camloading, .camerror, .bosswin { margin: 0; max-width: 460px; background: rgba(0,0,0,.82); color: #fff; border-radius: 12px; padding: 10px 14px; text-align: center; pointer-events: auto; }
-.camerror p, .bosswin p { margin: 0 0 8px; }
-.cambottom .btn { min-height: 44px; }
-.bosswin { border: 2px solid #f97316; }
-.bosswin p { font-size: 1.2rem; font-weight: 800; }
-.boss { position: absolute; top: 8px; right: 8px; width: clamp(108px, 30vmin, 170px); background: rgba(0,0,0,.62); color: #fff; border-radius: 14px; padding: 6px 8px; text-align: center; pointer-events: none; }
-.bossfig svg { display: block; width: 72%; height: auto; margin: 0 auto; }
-.bossfig svg { fill: var(--boss); }
-.bossfig .w { fill: #fff; }
-.bossfig .p { fill: #111827; }
-.bossfig .l { fill: none; stroke: #111827; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.bossfig .t { fill: none; stroke: var(--boss); stroke-width: 6; stroke-linecap: round; }
-.bossname { margin: 2px 0 4px; font-size: .8rem; font-weight: 700; line-height: 1.2; }
-.bossbar { height: 10px; background: #3a4358; border-radius: 6px; overflow: hidden; }
-.bossbar span { display: block; height: 100%; background: #ef4444; transition: width .25s; }
-.bosshp { margin: 3px 0 0; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.boss.hit .bossfig { animation: bosshit .35s ease-out; }
-.boss.dead .bossfig { opacity: .35; }
-@keyframes bosshit { 0%, 100% { transform: translateX(0); filter: none; } 25% { transform: translateX(-9px) rotate(-7deg); filter: brightness(2); } 60% { transform: translateX(7px) rotate(5deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .camcount.pop, .boss.hit .bossfig { animation: none; }
-  .bossbar span { transition: none; }
+.camlabel { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+.camcount.nogoal .camring .arc { display: none; }
+.camcount.done .camnum, .camcount.done .camgoal { color: var(--ok); }
+.camcount.done .camring .arc { stroke: var(--ok); }
+.camcount.pop .camnum { animation: campop .3s ease-out; }
+@keyframes campop { 35% { transform: scale(1.22); } }
+
+/* Boss-Figur: Bildraster 8 x 3 (Leerlauf, Treffer, besiegt), Zelle 320 x 400, nur transform bewegt sich */
+.bossstage { grid-area: fig; position: relative; min-width: 0; min-height: 0; container-type: size; margin-bottom: -8px; }   /* bis an die Unterkante: die Bilder enden am Oberschenkel */
+/* stehender heller Schein, damit dunkle Kleidung sich vom Schwarz abhebt (nur ein Verlauf, kein Filter) */
+.bossfig::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(50% 55% at 50% 58%, rgba(255,226,150,.42), rgba(251,181,11,.16) 55%, transparent 100%); }
+.bossfig { position: absolute; inset: 0; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.sprite { flex: none; overflow: hidden; width: 128px; height: 160px; width: min(100cqw, 80cqh); height: min(100cqh, 125cqw); -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+.sprite img { display: block; width: 800%; height: 300%; max-width: none; animation: bossidle 1.2s steps(8) infinite; }
+.bossfig > .sil, .silname { display: none; }
+.bossfig.noimg .sprite { display: none; }
+.bossfig.noimg > .sil { display: block; flex: 1; min-height: 0; width: 100%; }
+.bossfig.noimg .silname { display: block; font-weight: 900; text-transform: uppercase; text-align: center; font-size: .85rem; }
+@keyframes bossidle { from { transform: translate(0, 0); } to { transform: translate(-100%, 0); } }
+@keyframes bosshit { from { transform: translate(0, -33.3333%); } to { transform: translate(-100%, -33.3333%); } }
+@keyframes bossdown { from { transform: translate(0, -66.6667%); } to { transform: translate(-87.5%, -66.6667%); } }
+.bossstage.hit .sprite img { animation: bosshit .45s steps(8), bossidle 1.2s steps(8) .45s infinite; }
+.bossstage.dead .sprite img { animation: bossdown .9s steps(7) forwards; }
+.bossstage.hit .bossfig { animation: bossshake .35s ease-out; }
+.bossstage.dead .bossfig.noimg { opacity: .35; transform: rotate(-12deg); animation: none; }
+.bossflash { position: absolute; inset: 0; background: radial-gradient(closest-side, #fff, rgba(251,181,11,.75) 40%, transparent); opacity: 0; }
+.bossdmg { position: absolute; left: 4%; top: 30%; font-size: 2.2rem; font-weight: 900; font-style: italic; color: var(--gold); -webkit-text-stroke: 6px var(--bg); paint-order: stroke fill; opacity: 0; }
+.bossstage.hit .bossflash { animation: bossflash .35s ease-out; }
+.bossstage.hit .bossdmg { animation: bossdmg .8s ease-out; }
+@keyframes bossshake { 25% { transform: translateX(-7%); } 55% { transform: translateX(5%); } }
+@keyframes bossflash { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes bossdmg { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.2); } 100% { opacity: 0; transform: translateY(-50px) scale(1); } }
+
+/* Trefferwort und Kombo: kurz, am unteren Bildrand */
+.hitword { position: absolute; left: 0; right: 0; bottom: 56px; display: flex; flex-direction: column; align-items: center; font-style: italic; font-weight: 900; line-height: 1.05; text-align: center; opacity: .96; }
+.hitword b, .hitword span { -webkit-text-stroke: 8px #fff; paint-order: stroke fill; filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
+.hitword b { font-size: clamp(2.4rem, 12vmin, 4.5rem); color: #06b6d4; }
+.hitword span { font-size: clamp(1.3rem, 6vmin, 2.2rem); color: #141002; -webkit-text-stroke-color: var(--gold); }
+.hitword.go { animation: hitword .9s ease-out forwards; }
+@keyframes hitword { 0% { opacity: 0; transform: scale(1.6) rotate(-6deg); } 15% { opacity: 1; transform: scale(1) rotate(-4deg); } 70% { opacity: 1; transform: rotate(-4deg); } 100% { opacity: 0; transform: translateY(-20px) rotate(-4deg); } }
+
+.confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 16px; opacity: 0; animation: confetti 2.4s cubic-bezier(.25,.4,.6,1) forwards; }
+@keyframes confetti { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--dx), 92vh, 0) rotate(var(--r)); } }
+
+/* Niedrige Bildschirme: kompakter */
+@media (max-height: 700px) {
+  .camtop .hudbtn { width: 44px; height: 44px; }
+  .camdock .camcard { padding: 6px 10px; font-size: .8rem; line-height: 1.3; }
+  .camdock .camcard p { margin-bottom: 4px; }
+  .camdock .gamebtn { min-height: 44px; }
+  .camdock .cammanual .gamebtn { font-size: 1.4rem; }
+  .camdock .bosswin p { font-size: .95rem; }
+  .camtip { font-size: .78rem; padding: 6px 10px; }
+  .campanel { padding: 4px 8px 6px; }
+  .bossstage { margin-bottom: -6px; }
+  .camlabel { display: none; }
+  .bossline { font-size: .9rem; }
+  .bosstime { font-size: 1.05rem; }
 }
-.campanel { grid-area: panel; padding: 8px 12px 10px; }
-.camstatus { margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; text-align: center; min-height: 2.7em; line-height: 1.35; }
-.cambtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.cambtns .btn { grid-column: span 2; min-height: 44px; padding: 6px 4px; line-height: 1.2; }
-.cambtns #camMinus, .cambtns #camPlus { grid-column: span 3; min-height: 52px; font-size: 1.5rem; }
-.cambtns #bossToggle { grid-column: 1 / -1; }
-.camhint { margin: 6px 0 0; font-size: .78rem; color: #9aa6ba; text-align: center; line-height: 1.35; }
-@media (orientation: landscape) {
-  .cam { grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage head" "stage panel"; }
-  .campanel { overflow-y: auto; min-height: 0; }
-  .camhead h2 { font-size: 1rem; }
-  .camstatus { font-size: 1rem; }
-  .cambtns .btn { font-size: .85rem; padding: 6px 2px; }
-  .cambtns #camMinus, .cambtns #camPlus { font-size: 1.4rem; }
-  .camnum { font-size: clamp(5rem, 36vmin, 15rem); }
+@media (orientation: landscape) and (max-height: 600px) {
+  .cam.side .camtop h2 { font-size: .85rem; }
+  .cam.side .campanel { top: 56px; }
+  .cammenu { left: auto; top: 0; width: min(350px, 60vw); max-height: none; border-top: 0; border-left: 2px solid var(--gold); border-radius: 22px 0 0 22px; padding-top: 8px; }
+  .cammenu .gamebtn, .cammenu .bosstoggle { min-height: 44px; font-size: .9rem; }
+  .cammenu .cammanual .gamebtn { font-size: 1.4rem; }
+  .fightcard { grid-template-columns: 80px minmax(0, 1fr) 220px; }
+  .fightcard .pickgo { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camcount.pop .camnum, .sprite img, .bossstage.hit .sprite img, .bossstage.hit .bossfig, .bossstage.hit .bossflash, .bossstage.hit .bossdmg, .hitword.go { animation: none; }
+  .bossstage.dead .sprite img { animation: none; transform: translate(-87.5%, -66.6667%); }
+  .bossbar span { transition: none; }
+  .camfab:active, .tile:active { transform: none; }
+  .confetti { display: none; }
 }
 
-/* Niedrige Hochformat-Displays: Bedienfeld kompakter, damit das Bild Platz behält */
-@media (orientation: portrait) and (max-height: 720px) {
-  .camhead { padding: 4px 12px; }
-  .campanel { padding: 6px 10px; }
-  .camstatus { font-size: .95rem; margin-bottom: 4px; }
-  .cambtns { gap: 6px; }
-  .cambtns .btn { min-height: 40px; font-size: .9rem; }
-  .cambtns #camMinus, .cambtns #camPlus { min-height: 44px; }
-  .camhint { font-size: .7rem; margin-top: 4px; line-height: 1.25; }
-  .camnum { font-size: 5rem; }
-  .camgoal { font-size: 1.4rem; }
-  .camlabel { font-size: .85rem; }
-  .boss { width: 104px; padding: 4px 6px; }
-  .bossfig svg { width: 56%; }
-  .bossname { font-size: .72rem; margin-bottom: 2px; }
-  .bosshp { font-size: .9rem; }
-  .cambottom { left: 8px; right: 8px; bottom: 6px; }
-  .camloading, .camerror, .bosswin { padding: 6px 10px; font-size: .9rem; }
-  .bosswin { display: flex; align-items: center; gap: 8px; }
-  .bosswin p { margin: 0; font-size: .95rem; }
-}
 @media print {
   body { background: #fff; color: #000; }
   .no-print { display: none !important; }

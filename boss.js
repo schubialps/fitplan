@@ -1,122 +1,330 @@
 'use strict';
 /* ====== Boss-Kampf im Kamera-Zähler ======
-   1 gezählte Wiederholung = 1 Schaden. Kein Gegenangriff, kein Zeitdruck.
-   Hängt an den Ereignissen von camera.js (repcam:open, repcam:rep, repcam:reset). */
+   1 gezählte Wiederholung = 1 Schaden. Ziel: alle Lebenspunkte abziehen, bevor die Zeit abläuft
+   (abschaltbar). Die Uhr startet erst mit der ersten Wiederholung.
+   Hängt an den Ereignissen von camera.js (repcam:open, rep, reset, hold, close, picker). */
 (function () {
   /* ---------- Spiellogik (ohne DOM) ----------
-     Stand: { i: Nummer des aktuellen Bosses, dmg: angerechnete Wiederholungen }.
+     Stand: { i: Nummer des aktuellen Bosses, dmg: angerechnete Wiederholungen, used: verbrauchte Kampfzeit in ms }.
      dmg darf über die Lebenspunkte hinausgehen: So nimmt „−1“ zuerst das Überzählen zurück
      und erst danach den Sieg. Der nächste Boss beginnt immer bei 0 Schaden. */
-  var STORE = 'fit_boss';
+  var STORE = 'fit_boss', XP_STORE = 'fit_xp';
+  var COMBO_MS = 4000;
   var BOSSES = [
-    { name: 'Sofaschleim', hp: 5, color: '#4ade80', art: '<path d="M8 66c0-6 8-8 9-18 2-18 12-28 23-28s21 10 23 28c1 10 9 12 9 18z"/><circle class="w" cx="31" cy="44" r="6"/><circle class="w" cx="49" cy="44" r="6"/><circle class="p" cx="32" cy="46" r="2.5"/><circle class="p" cx="48" cy="46" r="2.5"/><path class="l" d="M32 57q8 5 16 0"/>' },
-    { name: 'Wecker Schnarrbert', hp: 8, color: '#fbbf24', art: '<circle cx="21" cy="20" r="10"/><circle cx="59" cy="20" r="10"/><path class="l" d="M25 66l-7 9m37-9l7 9"/><circle cx="40" cy="45" r="27"/><circle class="w" cx="40" cy="45" r="19"/><path class="l" d="M40 45V32m0 13l9 5"/><path class="l" d="M29 36l7 3m15-3l-7 3"/>' },
-    { name: 'Kühlschrank-Kurt', hp: 12, color: '#93c5fd', art: '<rect x="18" y="6" width="44" height="66" rx="7"/><path class="l" d="M18 32h44M25 14v10M25 40v14M28 72v5m24-5v5"/><circle class="w" cx="39" cy="19" r="5"/><circle class="w" cx="52" cy="19" r="5"/><circle class="p" cx="40" cy="20" r="2.2"/><circle class="p" cx="51" cy="20" r="2.2"/><path class="w" d="M34 46h22l-3 11-4-6-4 7-4-7-4 6z"/>' },
-    { name: 'Nebelkrake', hp: 16, color: '#c084fc', art: '<path class="t" d="M22 48q-14 8-7 22m18-20q-8 14 1 26m13-26q8 14-1 26m12-28q14 8 7 22"/><path d="M14 40C14 18 26 8 40 8s26 10 26 32c0 9-12 13-26 13S14 49 14 40z"/><circle class="w" cx="30" cy="33" r="7"/><circle class="w" cx="50" cy="33" r="7"/><circle class="p" cx="31" cy="35" r="3"/><circle class="p" cx="49" cy="35" r="3"/><path class="l" d="M34 46q6-4 12 0"/>' },
-    { name: 'Brocken Grummel', hp: 20, color: '#a8a29e', art: '<path d="M14 34L27 12l24-4 17 20 6 30-16 16H20L6 56z"/><path class="l" d="M22 30l14 7m24-7l-14 7M28 60l6-5 6 5 6-5 6 5M51 8l-4 13 8 6"/><circle class="w" cx="30" cy="42" r="4.5"/><circle class="w" cx="52" cy="42" r="4.5"/><circle class="p" cx="31" cy="43" r="2"/><circle class="p" cx="51" cy="43" r="2"/>' },
-    { name: 'König Morgenmuffel', hp: 25, color: '#fb7185', art: '<path style="fill:#facc15" d="M19 26l-3-22 13 11L40 2l11 13 13-11-3 22z"/><path d="M12 50c0-18 12-28 28-28s28 10 28 28-12 27-28 27-28-9-28-27z"/><path class="l" d="M22 37l13 7m23-7l-13 7M29 66q11-10 22 0"/><circle class="w" cx="30" cy="49" r="5"/><circle class="w" cx="50" cy="49" r="5"/><circle class="p" cx="31" cy="50" r="2.3"/><circle class="p" cx="49" cy="50" r="2.3"/>' }
+    { id: 'tom', name: 'Trainee Tom', hp: 5 },
+    { id: 'mia', name: 'Sprint-Mia', hp: 8 },
+    { id: 'kemal', name: 'Coach Kemal', hp: 12 },
+    { id: 'bruno', name: 'Bruno Beton', hp: 16 },
+    { id: 'lena', name: 'Lena Blitz', hp: 20 },
+    { id: 'viktor', name: 'Viktor Stahl', hp: 25 },
+    { id: 'nora', name: 'Kommandantin Nora', hp: 30 },
+    { id: 'titan', name: 'Der Champion', hp: 40 }
   ];
-  function fresh() { return { i: 0, dmg: 0 }; }
+  function int(n) { return typeof n === 'number' && n >= 0 && n % 1 === 0; }
+  function state(i, dmg, used) { return { i: i, dmg: dmg, used: used }; }
+  function fresh() { return state(0, 0, 0); }
   function hpLeft(s) { return Math.max(0, BOSSES[s.i].hp - s.dmg); }
   function won(s) { return hpLeft(s) === 0; }
   function allDone(s) { return s.i === BOSSES.length - 1 && won(s); }
   function beaten(s) { return s.i + (won(s) ? 1 : 0); }
-  function damage(s, delta) { return { i: s.i, dmg: Math.max(0, s.dmg + delta) }; }
-  function resetCurrent(s) { return { i: s.i, dmg: 0 }; }
+  // Ohne Schaden gibt es keinen laufenden Kampf, also auch keine verbrauchte Zeit
+  function damage(s, delta) { var d = Math.max(0, s.dmg + delta); return state(s.i, d, d ? s.used || 0 : 0); }
+  function resetCurrent(s) { return state(s.i, 0, 0); }
   // Nach einem Sieg zum nächsten Boss, nach dem letzten von vorn
   function next(s) {
     if (!won(s)) return s;
-    return allDone(s) ? fresh() : { i: s.i + 1, dmg: 0 };
+    return allDone(s) ? fresh() : state(s.i + 1, 0, 0);
   }
-  // Fehlender, gesperrter oder kaputter Speicher ergibt einen neuen Spielstand
+  function limit(i) { return (BOSSES[i].hp * 5 + 15) * 1000; }
+  function timeLeft(s) { return Math.max(0, limit(s.i) - (s.used || 0)); }
+  // Läuft die Uhr? Erst nach der ersten Wiederholung und nur bis zum Sieg
+  function ticking(s) { return s.dmg > 0 && !won(s); }
+  // Zeit verbrauchen. Abgelaufen: Der Boss steht wieder voll, over = true
+  function tick(s, ms) {
+    if (!ticking(s) || !(ms > 0)) return { state: s, over: false };
+    var used = (s.used || 0) + ms;
+    if (used >= limit(s.i)) return { state: resetCurrent(s), over: true };
+    return { state: state(s.i, s.dmg, used), over: false };
+  }
+  // Kombo: Wiederholungen ohne längere Pause, nur zur Anzeige
+  function combo(c, now) { return { n: c && now - c.at < COMBO_MS ? c.n + 1 : 1, at: now }; }
+  function xpFor(i) { return BOSSES[i].hp * 10; }
+  // Level n beginnt bei 50·(n−1)² XP
+  function level(xp) {
+    var n = Math.floor(Math.sqrt(xp / 50)) + 1, from = 50 * (n - 1) * (n - 1), to = 50 * n * n;
+    return { level: n, xp: xp, need: to - xp, part: (xp - from) / (to - from) };
+  }
+  // Fehlender, gesperrter oder kaputter Speicher ergibt einen neuen Spielstand.
+  // Alte Stände ohne „used“ bleiben gültig.
   function load(store) {
     try {
       var s = JSON.parse(store.getItem(STORE));
-      var int = function (n) { return typeof n === 'number' && n >= 0 && n % 1 === 0; };
-      if (s && int(s.i) && s.i < BOSSES.length && int(s.dmg)) return { i: s.i, dmg: s.dmg };
+      if (s && int(s.i) && s.i < BOSSES.length && int(s.dmg)) {
+        var used = typeof s.used === 'number' && s.used > 0 && s.used < limit(s.i) && s.dmg > 0 ? s.used : 0;
+        return state(s.i, s.dmg, used);
+      }
     } catch (x) { /* neu beginnen */ }
     return fresh();
   }
   function save(store, s) {
-    try { store.setItem(STORE, JSON.stringify({ i: s.i, dmg: s.dmg })); } catch (x) { /* ohne Speicher weiter */ }
+    try { store.setItem(STORE, JSON.stringify(state(s.i, s.dmg, Math.round(s.used || 0)))); } catch (x) { /* ohne Speicher weiter */ }
   }
-  window.BossLogic = { BOSSES: BOSSES, fresh: fresh, hpLeft: hpLeft, won: won, allDone: allDone, beaten: beaten, damage: damage, resetCurrent: resetCurrent, next: next, load: load, save: save };
+  function loadXp(store) {
+    try { var n = Number(store.getItem(XP_STORE)); return int(n) ? n : 0; } catch (x) { return 0; }
+  }
+  function saveXp(store, n) { try { store.setItem(XP_STORE, String(n)); } catch (x) { /* ohne Speicher weiter */ } }
+  window.BossLogic = { BOSSES: BOSSES, COMBO_MS: COMBO_MS, fresh: fresh, hpLeft: hpLeft, won: won, allDone: allDone, beaten: beaten, damage: damage, resetCurrent: resetCurrent, next: next, limit: limit, timeLeft: timeLeft, ticking: ticking, tick: tick, combo: combo, xpFor: xpFor, level: level, load: load, save: save, loadXp: loadXp, saveXp: saveXp };
 
   /* ---------- Anzeige ---------- */
-  var ON_KEY = 'fit_boss_on';
-  var store = null, on = false;
-  try { store = window.localStorage; on = store.getItem(ON_KEY) === 'on'; } catch (x) { /* ohne Speicher */ }
-  var state = load(store);
+  var ON_KEY = 'fit_boss_on', TIME_KEY = 'fit_boss_time';
+  var store = null, on = true, timeOn = true;
+  try {
+    store = window.localStorage;
+    on = store.getItem(ON_KEY) !== 'off';        // Standard: an; ein ausdrückliches „aus“ bleibt
+    timeOn = store.getItem(TIME_KEY) !== 'off';
+  } catch (x) { /* ohne Speicher */ }
+  var st = load(store), xp = loadXp(store);
+  var open = false, held = false, over = false, clock = null, last = 0, chain = null;
+  var wordT = null, wordN = 0, confettiT = null, preloaded = {};
+  var pickLast = null, pickReps = null;
 
   function setText(sel, v) { var el = $(sel); if (el.textContent !== v) el.textContent = v; }
-  function figure(b) { return '<svg viewBox="0 0 80 80" aria-hidden="true" style="--boss:' + b.color + '">' + b.art + '</svg>'; }
   function announce(msg) { setText('#bossLive', msg); }
+  function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60; }
+  function sheet(b) { return 'assets/boss/' + b.id + '.webp'; }
+  function face(b) { return 'assets/boss/' + b.id + '-face.webp'; }
+  function preload(i) {
+    var b = BOSSES[i];
+    [sheet(b), face(b)].forEach(function (src) {
+      if (preloaded[src]) return;
+      var img = preloaded[src] = new Image();
+      img.onerror = function () { delete preloaded[src]; };
+      img.src = src;
+    });
+  }
+  // Ersatz, falls ein Bild fehlt: neutrale Silhouette
+  var SIL = '<svg class="sil" viewBox="0 0 40 50" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="20" cy="13" r="9"/><path d="M3 50c0-17 7-25 17-25s17 8 17 25z"/></svg>';
+  function portrait(b) { return '<span class="face">' + SIL + '<img src="' + face(b) + '" alt="" width="160" height="160" onerror="this.remove()"></span>'; }
+  function figure(b) {
+    var el = $('#bossFig');
+    el.innerHTML = '<div class="sprite"><img src="' + sheet(b) + '" alt="" draggable="false"></div>' + SIL + '<span class="silname">' + b.name + '</span>';
+    el.classList.remove('noimg');
+    el.querySelector('img').onerror = function () { el.classList.add('noimg'); };
+  }
   function winText() {
-    return allDone(state) ? 'Alle besiegt! Du hast alle ' + BOSSES.length + ' Bosse geschafft.' : 'Sieg! ' + BOSSES[state.i].name + ' ist besiegt.';
+    return allDone(st) ? 'Alle besiegt! Du hast alle ' + BOSSES.length + ' Bosse geschafft.' : 'Sieg! ' + BOSSES[st.i].name + ' ist besiegt.';
+  }
+  function paintToggles() {
+    $$('.bosstoggle').forEach(function (t) {
+      t.textContent = 'Boss-Kampf: ' + (on ? 'an' : 'aus');
+      t.setAttribute('aria-pressed', on);
+    });
+    var t = $('#timeToggle');
+    t.textContent = 'Zeitlimit: ' + (timeOn ? 'an' : 'aus');
+    t.setAttribute('aria-pressed', timeOn);
+  }
+  function paintTime() {
+    var el = $('#bossTime'), show = on && timeOn && !won(st);
+    el.hidden = !show;
+    if (!show) return;
+    var left = over ? 0 : timeLeft(st);
+    setText('#bossTime', mmss(left));
+    el.classList.toggle('low', left <= 10000);
+    el.classList.toggle('idle', !ticking(st) && !over);
   }
   function render() {
-    var t = $('#bossToggle');
-    t.textContent = 'Boss-Kampf: ' + (on ? 'an' : 'aus');
-    t.setAttribute('aria-pressed', on);
-    t.classList.toggle('on', on);
+    paintToggles();
+    $('#cam').classList.toggle('noboss', !on);
     $('#boss').hidden = !on;
-    $('#bossWin').hidden = !on || !won(state);
+    $('#bossStage').hidden = !on;
+    $('#bossWin').hidden = !on || !won(st);
+    $('#bossFail').hidden = !on || !over;
     if (!on) return;
-    var b = BOSSES[state.i], hp = hpLeft(state);
-    if ($('#bossFig').dataset.i !== String(state.i)) { $('#bossFig').innerHTML = figure(b); $('#bossFig').dataset.i = state.i; }
+    var b = BOSSES[st.i], hp = hpLeft(st);
+    if ($('#bossFig').dataset.i !== String(st.i)) { figure(b); $('#bossFig').dataset.i = st.i; }
     setText('#bossName', b.name);
     setText('#bossHp', hp + ' / ' + b.hp);
-    $('#bossFill').style.width = (hp / b.hp * 100) + '%';
+    $('#bossFill').style.transform = 'scaleX(' + hp / b.hp + ')';
     var bar = $('#bossBar');
     bar.setAttribute('aria-valuemax', b.hp);
     bar.setAttribute('aria-valuenow', hp);
     bar.setAttribute('aria-valuetext', b.name + ': ' + hp + ' von ' + b.hp);
-    $('#boss').classList.toggle('dead', hp === 0);
+    $('#bossStage').classList.toggle('dead', hp === 0);
     if (hp === 0) {
+      var l = level(xp);
       setText('#bossWinText', winText());
-      setText('#bossNext', allDone(state) ? 'Neu starten' : 'Nächster Boss');
+      setText('#bossWinXp', '+' + xpFor(st.i) + ' XP · Level ' + l.level);
+      setText('#bossNext', allDone(st) ? 'Neu starten' : 'Nächster Boss');
     }
+    paintTime();
   }
   function sound(fn) { if (window.fitAudio && window.RepCam.soundOn()) fn(window.fitAudio); }
   function hit() {
-    var el = $('#boss');
+    var el = $('#bossStage');
     el.classList.remove('hit');
     void el.offsetWidth;          // Animation neu starten
     el.classList.add('hit');
   }
-  function onRep(ev) {
-    if (!on) return;
-    var before = state;
-    state = damage(state, ev.detail.delta);
-    save(store, state);
-    render();
-    if (hpLeft(state) < hpLeft(before)) {
-      hit();
-      sound(function (a) { a.tone(190, 0.16, 0.05, 'triangle'); });
-      if (won(state)) {
-        announce(winText());
-        sound(function (a) { [523, 659, 784, 1047].forEach(function (f, i) { a.tone(f, 0.22, 0.2 + i * 0.14); }); });
-      }
-    } else if (won(before) && !won(state)) announce('');
+  // Kurze große Einblendung: Trefferwort und/oder Kombo
+  function word(text, n) {
+    var el = $('#hitWord');
+    clearTimeout(wordT);
+    setText('#hitText', text);
+    setText('#hitCombo', n > 1 ? 'KOMBO x' + n : '');
+    el.hidden = !text && n < 2;
+    el.classList.remove('go');
+    void el.offsetWidth;
+    el.classList.add('go');
+    wordT = setTimeout(function () { el.hidden = true; }, 900);
+  }
+  function hideWord() { clearTimeout(wordT); $('#hitWord').hidden = true; }
+  function clearConfetti() { clearTimeout(confettiT); $('#confetti').innerHTML = ''; }
+  function confetti() {
+    var colors = ['#fbb50b', '#ffd75e', '#ffffff', '#22d3ee', '#fbb50b'], html = '';
+    clearConfetti();
+    for (var i = 0; i < 60; i++) {
+      html += '<i style="left:' + Math.random() * 100 + '%;background:' + colors[i % colors.length] + ';animation-delay:' + Math.random() * 0.5 + 's;--dx:' + (Math.random() * 160 - 80) + 'px;--r:' + (Math.random() * 900 - 450) + 'deg"></i>';
+    }
+    $('#confetti').innerHTML = html;
+    confettiT = setTimeout(clearConfetti, 3200);
   }
 
+  /* ---------- Kampfuhr ---------- */
+  // Verbucht die Zeit seit dem letzten Aufruf, außer die Uhr stand (Menü, Hintergrund, Kamerawechsel)
+  function sync() {
+    var now = performance.now(), ms = now - last;
+    last = now;
+    if (!open || held || !on || !timeOn || over) return;
+    var r = tick(st, ms);
+    st = r.state;
+    if (r.over) {
+      over = true; chain = null; hideWord();
+      save(store, st); render();
+      announce('Zeit um! ' + BOSSES[st.i].name + ' steht wieder voll.');
+      sound(function (a) { a.tone(220, 0.25, 0, 'triangle'); a.tone(165, 0.4, 0.25, 'triangle'); });
+    } else paintTime();
+  }
+  // Vorher gesperrte oder gewonnene Stände: weiter beim nächsten Gegner
+  function advance() {
+    if (!won(st)) return;
+    st = next(st); save(store, st);
+  }
+
+  function onRep(ev) {
+    var delta = ev.detail.delta, now = performance.now();
+    sync();
+    if (delta < 0) { chain = null; hideWord(); }
+    else chain = combo(chain, now);
+    var n = chain ? chain.n : 0;
+    if (!on || over) { if (delta > 0) word('', n); return; }
+    var before = st;
+    st = damage(st, delta);
+    var gained = won(st) && !won(before), lost = won(before) && !won(st);
+    if (gained) xp += xpFor(st.i);
+    if (lost) xp = Math.max(0, xp - xpFor(st.i));
+    if (gained || lost) saveXp(store, xp);
+    save(store, st);
+    render();
+    if (hpLeft(st) < hpLeft(before)) {
+      hit();
+      word(gained ? 'K.O.!' : ['TREFFER!', 'STARK!', 'WUCHT!', 'BÄM!'][wordN++ % 4], n);
+      sound(function (a) { a.tone(190, 0.16, 0.05, 'triangle'); });
+      if (gained) {
+        announce(winText());
+        confetti();
+        sound(function (a) { [523, 659, 784, 1047].forEach(function (f, i) { a.tone(f, 0.22, 0.2 + i * 0.14); }); });
+        if (st.i < BOSSES.length - 1) preload(st.i + 1);
+      }
+    } else {
+      if (delta > 0) word('', n);
+      if (lost) { announce(''); clearConfetti(); }
+    }
+  }
+  // Neuer Versuch gegen denselben Boss
+  function retry() {
+    over = false; chain = null; announce(''); render();
+    $('#camMore').focus({ preventScroll: true });
+  }
+
+  /* ---------- Kampfkarte im Auswahlblatt ---------- */
+  function paintPicker() {
+    var box = $('#pickFight');
+    if (!box) return;
+    box.hidden = !on;
+    var cont = $('#pickList .pickcont');
+    if (cont) cont.hidden = on;
+    if (!on) { box.innerHTML = ''; return; }
+    // Gewonnener Boss: Karte zeigt schon den nächsten (nach dem letzten: alle besiegt)
+    var done = allDone(st), view = won(st) && !done ? next(st) : st;
+    var b = BOSSES[view.i], l = level(xp);
+    var ex = pickLast || 'liegestuetze';
+    preload(view.i);
+    var row = BOSSES.map(function (o, i) {
+      var cls = done || i < view.i ? 'won' : i === view.i ? 'now' : 'locked';
+      var label = o.name + ': ' + (cls === 'won' ? 'besiegt' : cls === 'now' ? 'aktueller Gegner' : 'gesperrt');
+      return '<li class="' + cls + '" title="' + label + '">' + portrait(o) + '<span class="sronly">' + label + '</span></li>';
+    }).join('');
+    box.innerHTML = '<div class="fightcard">' + portrait(b) +
+      '<div class="fightinfo"><small>' + (done ? 'Alle besiegt!' : 'Boss ' + (view.i + 1) + ' von ' + BOSSES.length) + '</small><b>' + b.name + '</b>' +
+      '<span>' + b.hp + ' Leben' + (timeOn ? ' · ' + mmss(limit(view.i)) + ' min' : ' · ohne Zeitlimit') + '</span></div>' +
+      '<button type="button" class="gamebtn pickgo" data-ex="' + ex + '"' + (pickReps ? ' data-reps="' + esc(pickReps) + '"' : '') + '>Kämpfen<small>' + esc(EXBYID[ex].name) + '</small></button></div>' +
+      '<div class="xpline"><b>Level ' + l.level + '</b><span>' + l.xp + ' XP · noch ' + l.need + ' bis Level ' + (l.level + 1) + '</span></div>' +
+      '<div class="xpbar" aria-hidden="true"><span style="transform:scaleX(' + l.part + ')"></span></div>' +
+      '<ol class="bossrow" aria-label="Alle Bosse">' + row + '</ol>';
+  }
+
+  document.addEventListener('repcam:picker', function (ev) {
+    st = load(store); xp = loadXp(store);
+    pickLast = ev.detail.exId; pickReps = ev.detail.reps;
+    paintPicker();
+  });
   document.addEventListener('repcam:rep', onRep);
   document.addEventListener('repcam:reset', function () {
+    chain = null; hideWord();
     if (!on) return;
-    state = resetCurrent(state); save(store, state); announce(''); render();
+    over = false; st = resetCurrent(st); save(store, st); announce(''); clearConfetti(); render();
   });
   document.addEventListener('repcam:open', function () {
-    state = load(store);
-    $('#boss').classList.remove('hit'); announce(''); render();
+    st = load(store); xp = loadXp(store);
+    advance();
+    open = true; held = false; over = false; chain = null;
+    last = performance.now();
+    clearInterval(clock); clock = setInterval(sync, 200);
+    $('#bossStage').classList.remove('hit'); $('#bossFig').dataset.i = '';
+    announce(''); hideWord(); render(); preload(st.i);
   });
-  $('#bossToggle').addEventListener('click', function () {
-    on = !on;
-    try { store.setItem(ON_KEY, on ? 'on' : 'off'); } catch (x) { /* ohne Speicher */ }
+  document.addEventListener('repcam:hold', function (ev) {
+    sync();                       // bis hierher mit dem alten Zustand abrechnen
+    held = ev.detail.on;
+    if (held && open) save(store, st);
+  });
+  document.addEventListener('repcam:close', function () {
+    sync();
+    if (open) save(store, st);
+    open = false; over = false;
+    clearInterval(clock); clock = null;
+    clearConfetti(); hideWord();
+  });
+  $$('.bosstoggle').forEach(function (t) {
+    t.addEventListener('click', function () {
+      sync();
+      on = !on; over = false;
+      try { store.setItem(ON_KEY, on ? 'on' : 'off'); } catch (x) { /* ohne Speicher */ }
+      render(); paintPicker();
+    });
+  });
+  $('#timeToggle').addEventListener('click', function () {
+    sync();
+    timeOn = !timeOn; over = false;
+    st = state(st.i, st.dmg, 0); save(store, st);
+    try { store.setItem(TIME_KEY, timeOn ? 'on' : 'off'); } catch (x) { /* ohne Speicher */ }
     render();
   });
+  paintToggles();
   $('#bossNext').addEventListener('click', function () {
-    state = next(state); save(store, state); render();
-    announce('Neuer Gegner: ' + BOSSES[state.i].name + ', ' + BOSSES[state.i].hp + ' Lebenspunkte.');
-    $('#bossToggle').focus({ preventScroll: true });
+    st = next(st); save(store, st); chain = null; clearConfetti(); hideWord(); render(); preload(st.i);
+    announce('Neuer Gegner: ' + BOSSES[st.i].name + ', ' + BOSSES[st.i].hp + ' Lebenspunkte.');
+    $('#camMore').focus({ preventScroll: true });
   });
+  $('#bossRetry').addEventListener('click', retry);
 })();

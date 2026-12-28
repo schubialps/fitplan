@@ -97,7 +97,9 @@
   function syncBar() {
     var show = barVisible();
     $('#timerBar').hidden = !show;
-    document.body.style.paddingBottom = show ? $('#timerBar').offsetHeight + 'px' : '';
+    var h = show ? $('#timerBar').offsetHeight : 0;
+    document.body.style.paddingBottom = show ? h + 'px' : '';
+    document.documentElement.style.setProperty('--barh', h + 'px');   // Kamera-Knopf sitzt darüber
   }
   function render() {
     var hold = sw.item ? 'Anhalten' : 'Pause';

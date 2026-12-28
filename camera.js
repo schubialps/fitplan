@@ -3,12 +3,14 @@
    Körpererkennung: MediaPipe Tasks Vision 0.10.35 (PoseLandmarker, Modell lite float16),
    liegt lokal unter vendor/mediapipe/. Spätere 1.x-Versionen senden Nutzungsdaten an Google,
    deshalb nicht einfach aktualisieren. Das Kamerabild bleibt auf dem Gerät.
-   Dieses Script wird vor app.js geladen (camButton); Ereignisse erst nach DOMContentLoaded.
+   Bedienung: ein schwebender Knopf öffnet die Übungsauswahl, sie startet die Kamera.
+   Ereignisse werden erst nach DOMContentLoaded verbunden.
    Ereignisse auf document (z. B. für boss.js):
-   repcam:open {exId}, repcam:rep {delta, count, manual}, repcam:reset, repcam:close */
+   repcam:open {exId}, repcam:rep {delta, count, manual}, repcam:reset, repcam:close,
+   repcam:hold {on} (Menü, Hintergrund, Kamerawechsel), repcam:picker {exId, reps} (Auswahl gezeichnet) */
 (function () {
   /* ---------- Zähllogik (ohne DOM) ---------- */
-  var VIS = 0.5, LOST_MS = 700;
+  var VIS = 0.5, LOST_MS = 700, SMOOTH_MS = 50;
   // Gelenke als [links, rechts] in der Nummerierung von MediaPipe Pose
   var IDX = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28] };
   var PARTS = { elbow: ['shoulder', 'elbow', 'wrist'], knee: ['hip', 'knee', 'ankle'], hip: ['shoulder', 'hip', 'knee'], tilt: ['shoulder', 'hip'] };
@@ -108,7 +110,7 @@
     function filter(v, t) {
       buf.push(v); if (buf.length > 3) buf.shift();
       var med = buf.slice().sort(function (x, y) { return x - y; })[Math.floor(buf.length / 2)];
-      var k = smooth == null ? 1 : 1 - Math.exp(-Math.max(1, t - lastT) / 80);
+      var k = smooth == null ? 1 : 1 - Math.exp(-Math.max(1, t - lastT) / SMOOTH_MS);
       smooth = smooth == null ? med : smooth + (med - smooth) * k;
       lastT = t;
       return buf.length >= 3;
@@ -227,35 +229,80 @@
     crunch: C('tilt', 10, 22, null, { note: 'Bei Crunches ist die Bewegung klein: Handy auf Bodenhöhe und gerade aufstellen. Zählung bitte prüfen.' })
   };
 
-  function camButton(id) {
-    return CONF[id] ? '<button type="button" class="btn cambtn no-print" data-ex="' + id + '" title="Wiederholungen mit der Kamera zählen" aria-label="Wiederholungen mit der Kamera zählen">Kamera</button>' : '';
+  /* ---------- Bildausschnitt und Erkennungstakt (ohne DOM) ---------- */
+  var PANEL_H = 196, PANEL_W = 300, MAX_CROP = 0.1;
+  // Platz für das Kamerabild in der Fläche W x H bei Videoformat a = Breite / Höhe.
+  // Volle Breite (hochkant) bzw. volle Höhe (quer); für die Anzeigen höchstens MAX_CROP beschneiden.
+  function stageBox(W, H, a) {
+    var keep = 1 - MAX_CROP, full, w, h;
+    if (W <= H) {
+      full = W / a;
+      h = Math.min(full, Math.max(H - PANEL_H, full * keep), H - 170);
+      w = h < full * keep ? h * a / keep : W;
+      return { side: false, x: (W - w) / 2, y: 0, w: w, h: h };
+    }
+    full = H * a;
+    w = Math.min(full, Math.max(W - PANEL_W, full * keep), W - 240);
+    h = w < full * keep ? w / a / keep : H;
+    return { side: true, x: 0, y: (H - h) / 2, w: w, h: h };
   }
-  window.camButton = camButton;
-  window.RepCam = { createRepCounter: createRepCounter, configs: CONF };
+  // Abstand zwischen zwei Erkennungen: rund 30/s; dauert eine länger, bleiben rund 10 ms Luft für die Anzeige
+  function detectGap(avgMs) { return Math.min(120, Math.max(33, avgMs + 10)); }
+
+  window.RepCam = { createRepCounter: createRepCounter, configs: CONF, stageBox: stageBox, detectGap: detectGap };
 
   /* ---------- Kamera und Modell ---------- */
-  var SND_KEY = 'fit_camsound';
+  var SND_KEY = 'fit_camsound', LAST_KEY = 'fit_camlast';
   var BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
   var box, video, canvas, ctx;
   var ses = null;                 // offene Ansicht: { counter, conf, goal, opener }
   var stream = null, camReq = 0;  // camReq entwertet laufende getUserMedia-Anfragen
   var model = null, modelPromise = null, delegate = '', forceCpu = false;
   var raf = 0, lastRun = 0, lastVideoTime = -1, errors = 0, frames = 0;
+  var avgMs = 0, switching = false, held = false, tracked = false, seenAt = 0;
   var facing = 'user', sound = true;
   try { sound = localStorage.getItem(SND_KEY) !== 'off'; } catch (x) { /* ohne Speicher */ }
 
+  // Aufstellhinweis: nur zu Beginn, bis zur ersten Ausgangsposition, höchstens TIP_MS
+  var TIP_MS = 9000, tipT = null;
+  function hideTip() { clearTimeout(tipT); $('#camTip').hidden = true; }
   function setText(sel, v) { var el = $(sel); if (el.textContent !== v) el.textContent = v; }
   function status(msg) { setText('#camStatus', msg); }
   function emit(name, detail) { document.dispatchEvent(new CustomEvent('repcam:' + name, { detail: detail || {} })); }
+  // Die Kampfuhr steht bei offenem Menü, im Hintergrund und während des Kamerawechsels
+  function syncHold() {
+    var on = !!ses && (!$('#camMenu').hidden || switching || document.visibilityState === 'hidden');
+    if (on === held) return;
+    held = on;
+    emit('hold', { on: on });
+  }
+  // Grüner Punkt und Rahmen: alle nötigen Körperteile sind erkannt
+  function setTracked(on) {
+    if (on === tracked) return;
+    tracked = on;
+    box.classList.toggle('tracked', on);
+    setText('#camTrack', on ? 'Erkannt' : 'Suche dich …');
+  }
+  function layout() {
+    if (!ses) return;
+    var live = stream && video.videoWidth, W = box.clientWidth, H = box.clientHeight;
+    var r = stageBox(W, H, live ? video.videoWidth / video.videoHeight : W > H ? 4 / 3 : 3 / 4);
+    box.classList.toggle('side', r.side);
+    box.classList.toggle('tall', !r.side && H - r.h > 430);   // viel Platz darunter: Figur über die Zahl
+    ['x', 'y', 'w', 'h'].forEach(function (k) { box.style.setProperty('--s' + k, Math.round(r[k]) + 'px'); });
+  }
   function showError(msg, retry) {
     $('#camError').hidden = !msg;
     setText('#camErrorText', msg || '');
     $('#camRetry').hidden = !retry;
+    $(msg ? '#camManualSlot' : '#camManualHome').appendChild($('#camManual'));
+    if (msg) hideTip();
   }
   function showLoading(msg) { $('#camLoading').hidden = !msg; setText('#camLoading', msg || ''); }
 
   function stopStream() {
     camReq++;
+    if (box) setTracked(false);
     cancelAnimationFrame(raf); raf = 0;
     if (stream) stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); });
     stream = null;
@@ -272,8 +319,10 @@
   function startCamera() {
     stopStream();
     showError('');
+    layout();
     var md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) {
+      switching = false; syncHold();
       showLoading('');
       showError('Die Kamera ist hier nicht verfügbar. Öffne die Seite über https in einem aktuellen Browser. Du kannst trotzdem mit +1 zählen.');
       status('Manuell zählen mit +1 und −1');
@@ -282,13 +331,18 @@
     var req = camReq;
     showLoading('Kamera wird gestartet …');
     status('Bitte den Zugriff auf die Kamera erlauben.');
-    md.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } } }).then(function (s) {
+    md.getUserMedia({ audio: false, video: {
+      facingMode: { ideal: facing },
+      width: { ideal: 640 }, height: { ideal: 480 },     // 4:3 = in der Regel der ganze Sensor
+      resizeMode: { ideal: 'none' }                      // kein Zuschnitt durch den Browser; unbekannt = ignoriert
+    } }).then(function (s) {
       // Inzwischen geschlossen, gewechselt oder im Hintergrund: Kamera sofort wieder aus.
       if (req !== camReq || !ses) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s;
       var track = s.getVideoTracks()[0];
       var real = track.getSettings ? track.getSettings().facingMode : '';
       $('#camStage').classList.toggle('mirror', (real || facing) !== 'environment');
+      widestView(track);
       track.onended = function () {
         stopStream(); showError('Die Kamera wurde unterbrochen.', true); status('Manuell zählen mit +1 und −1');
       };
@@ -296,14 +350,23 @@
       var p = video.play();
       if (p) p.catch(function () {});
       lastVideoTime = -1;
-      loadModel();
+      if (model) showLoading(''); else loadModel();
       raf = requestAnimationFrame(loop);
     }).catch(function (x) {
       if (req !== camReq || !ses) return;
+      switching = false; syncHold();
       showLoading('');
       showError(cameraError(x) + ' Du kannst trotzdem mit +1 zählen.', true);
       status('Manuell zählen mit +1 und −1');
     });
+  }
+
+  // Weitestes Sichtfeld: kleinster Zoom, falls das Gerät ihn anbietet
+  function widestView(track) {
+    try {
+      var caps = track.getCapabilities && track.getCapabilities();
+      if (caps && caps.zoom && typeof caps.zoom.min === 'number') track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] }).catch(function () {});
+    } catch (x) { /* ohne Zoom weiter */ }
   }
 
   function createModel() {
@@ -313,18 +376,29 @@
         function make(d) {
           return mp.PoseLandmarker.createFromOptions(files, {
             baseOptions: { modelAssetPath: base + 'pose_landmarker_lite.task', delegate: d },
-            runningMode: 'VIDEO', numPoses: 1
-          }).then(function (m) { delegate = d; return m; });
+            runningMode: 'VIDEO', numPoses: 1,
+            // Etwas unter dem Standard 0,5: Person schneller finden und seltener verlieren (jede neue
+            // Suche kostet Zeit). Gezählt wird weiterhin nur mit sicher sichtbaren Gelenken (VIS).
+            minPoseDetectionConfidence: 0.35, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4
+          }).then(function (m) { delegate = d; return warmUp(m); });
         }
         return forceCpu ? make('CPU') : make('GPU').catch(function () { return make('CPU'); });
       });
     });
   }
-  function loadModel() {
-    if (model) { showLoading(''); return; }
-    showLoading('Körpererkennung wird geladen … (beim ersten Mal ca. 17 MB)');
-    status('Einen Moment – du kannst dich schon aufstellen.');
-    if (modelPromise) return;
+  // Ein Leerbild vorab, damit das erste echte Bild nicht auf die Einrichtung wartet
+  function warmUp(m) {
+    try {
+      var blank = document.createElement('canvas');
+      blank.width = blank.height = 256;
+      blank.getContext('2d').fillRect(0, 0, 256, 256);
+      m.detectForVideo(blank, performance.now());
+    } catch (x) { console.warn('Aufwärmen der Körpererkennung fehlgeschlagen:', x); }
+    return m;
+  }
+  // Schon beim Öffnen der Auswahl laden; ein Fehler zeigt sich erst beim Start der Kamera
+  function fetchModel() {
+    if (model || modelPromise) return;
     modelPromise = createModel().then(function (m) {
       model = m; modelPromise = null; errors = 0;
       if (ses) showLoading('');
@@ -333,6 +407,12 @@
       console.warn('Körpererkennung nicht geladen:', x);
       if (ses) modelFailed();
     });
+  }
+  function loadModel() {
+    if (model) { showLoading(''); return; }
+    showLoading('Körpererkennung wird geladen … (beim ersten Mal ca. 17 MB)');
+    status('Einen Moment – du kannst dich schon aufstellen.');
+    fetchModel();
   }
   function modelFailed() {
     showLoading('');
@@ -362,7 +442,8 @@
     if (!ses || !stream) return;
     raf = requestAnimationFrame(loop);
     if (!model || video.readyState < 2 || !video.videoWidth) return;
-    if (now - lastRun < 42 || video.currentTime === lastVideoTime) return;   // höchstens rund 24 Bilder/s
+    // Etwas Spielraum, damit bei 60 Hz jedes zweite Bild drankommt
+    if (now - lastRun < detectGap(avgMs) - 5 || video.currentTime === lastVideoTime) return;
     lastRun = now; lastVideoTime = video.currentTime;
     var t = performance.now(), lm;
     try {
@@ -370,19 +451,25 @@
       lm = res.landmarks && res.landmarks[0];
       errors = 0; frames++;
     } catch (x) { detectFailed(x); return; }
+    var took = performance.now() - t;
+    avgMs = avgMs ? avgMs * 0.9 + Math.min(took, 200) * 0.1 : Math.min(took, 40);
     var w = video.videoWidth, h = video.videoHeight;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     drawSkeleton(lm, w, h);
     var r = ses.counter.update(lm, t, w / h);
     status(statusText(r));
+    if (r.status === 'ok' || r.status === 'pose') { seenAt = t; setTracked(true); }
+    else if (t - seenAt > 400) setTracked(false);          // kurze Aussetzer nicht anzeigen
+    if (r.phase === 'rest') hideTip();     // Ausgangsposition erkannt
     if (r.counted) repDone(1, false);
   }
   function drawSkeleton(lm, w, h) {
     ctx.clearRect(0, 0, w, h);
     if (!lm) return;
     var seen = function (i) { return lm[i] && (lm[i].visibility == null || lm[i].visibility >= VIS); };
-    ctx.lineWidth = Math.max(3, w / 130); ctx.lineCap = 'round';
-    ctx.strokeStyle = '#5b8cff'; ctx.fillStyle = '#fff';
+    var lw = Math.max(3, w / 140);
+    ctx.lineCap = 'round';
+    ctx.fillStyle = '#fff';
     var used = {};
     ctx.beginPath();
     BONES.forEach(function (b) {
@@ -390,9 +477,11 @@
       ctx.moveTo(lm[b[0]].x * w, lm[b[0]].y * h); ctx.lineTo(lm[b[1]].x * w, lm[b[1]].y * h);
       used[b[0]] = used[b[1]] = true;
     });
-    ctx.stroke();
+    [[4, 'rgba(56,189,248,.22)'], [2.2, 'rgba(56,189,248,.55)'], [0.8, '#e0f7ff']].forEach(function (p) {
+      ctx.lineWidth = lw * p[0]; ctx.strokeStyle = p[1]; ctx.stroke();
+    });
     Object.keys(used).forEach(function (i) {
-      ctx.beginPath(); ctx.arc(lm[i].x * w, lm[i].y * h, ctx.lineWidth * 0.9, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(lm[i].x * w, lm[i].y * h, lw, 0, 2 * Math.PI); ctx.fill();
     });
   }
 
@@ -402,7 +491,11 @@
     var n = ses.counter.count;
     setText('#camNum', String(n));
     setText('#camGoal', ses.goal ? '/ ' + ses.goal.label : '');
-    $('#camCount').classList.toggle('done', !!ses.goal && n >= ses.goal.min);
+    var el = $('#camCount');
+    el.classList.toggle('done', !!ses.goal && n >= ses.goal.min);
+    el.classList.toggle('nogoal', !ses.goal);
+    el.classList.toggle('wide', n > 99);
+    $('#camArc').style.strokeDashoffset = ses.goal ? 100 - Math.min(100, n / ses.goal.min * 100) : 100;
     $('#camMinus').disabled = n === 0;
     setText('#camLive', n + (n === 1 ? ' Wiederholung' : ' Wiederholungen'));
   }
@@ -415,7 +508,7 @@
   // Jede Änderung um eine Wiederholung läuft hier durch (automatisch oder per Knopf)
   function repDone(delta, manual) {
     paintCount();
-    if (delta > 0) { pop(); tickSound(); }
+    if (delta > 0) { hideTip(); pop(); tickSound(); }
     emit('rep', { delta: delta, count: ses.counter.count, manual: manual });
   }
   function manual(n) {
@@ -433,55 +526,126 @@
     var m = /^\s*(\d+)\s*(?:[–—-]\s*(\d+)\s*)?$/.exec(String(reps == null ? '' : reps));
     return m && +m[1] > 0 ? { min: +m[1], label: m[2] ? m[1] + '–' + m[2] : m[1] } : null;
   }
-  function setBackground(on) {
+  function setBackground(dialog) {
     Array.prototype.forEach.call(document.body.children, function (el) {
-      if (el !== box && el.tagName !== 'SCRIPT') el.inert = on;
+      if (el.tagName !== 'SCRIPT') el.inert = !!dialog && el !== dialog;
     });
-    document.documentElement.classList.toggle('camopen', on);
+    document.documentElement.classList.toggle('camopen', !!dialog);
+  }
+
+  // Übungen aus dem Plan im Editor (sonst dem zuletzt gespeicherten), doppelte nur einmal
+  function planItems() {
+    var plan = cur || plans[0], seen = {}, list = [];
+    if (plan) plan.days.forEach(function (d) {
+      d.items.forEach(function (it) {
+        if (CONF[it.exId] && !seen[it.exId]) { seen[it.exId] = true; list.push({ id: it.exId, reps: it.reps }); }
+      });
+    });
+    return list;
+  }
+  function lastUsed() {
+    try { var id = localStorage.getItem(LAST_KEY); return CONF.hasOwnProperty(id) ? id : null; } catch (x) { return null; }
+  }
+  function tile(id, reps) {
+    var goal = parseGoal(reps);
+    return '<button type="button" class="tile" data-ex="' + id + '"' + (goal ? ' data-reps="' + esc(reps) + '"' : '') + '>' +
+      figureSVG(EXBYID[id]) + '<b>' + esc(EXBYID[id].name) + '</b>' + (goal ? '<small>Ziel ' + goal.label + ' Wdh.</small>' : '') + '</button>';
+  }
+  function renderPicker() {
+    var plan = planItems(), last = lastUsed(), html = '', reps = null;
+    var hit = plan.filter(function (p) { return p.id === (last || 'liegestuetze'); })[0];
+    if (hit && parseGoal(hit.reps)) reps = hit.reps;
+    // Ohne Boss-Kampf; mit Boss-Kampf übernimmt die Kampfkarte (boss.js) diesen Platz
+    if (last) html += '<button type="button" class="gamebtn pickgo pickcont" data-ex="' + last + '"' + (reps ? ' data-reps="' + esc(reps) + '"' : '') + '>Weiter mit ' + esc(EXBYID[last].name) + '</button>';
+    if (plan.length) html += '<h3>Aus deinem Trainingsplan</h3><div class="tiles" id="pickPlan">' + plan.map(function (p) { return tile(p.id, p.reps); }).join('') + '</div>';
+    html += '<h3>Alle Übungen mit Kamera</h3><div class="tiles" id="pickAll">' + EXERCISES.filter(function (e) { return CONF[e.id]; }).map(function (e) { return tile(e.id); }).join('') + '</div>';
+    $('#pickList').innerHTML = html;
+    emit('picker', { exId: last, reps: reps });
+  }
+  function openPicker() {
+    if (ses) return;
+    renderPicker();
+    fetchModel();
+    $('#pick').hidden = false;
+    setBackground($('#pick'));
+    $('#pickBody').scrollTop = 0;
+    ($('#pickFight:not([hidden]) .pickgo') || $('#pickList .pickcont:not([hidden])') || $('#pickClose')).focus();
+  }
+  function closePicker() {
+    if ($('#pick').hidden) return;
+    $('#pick').hidden = true;
+    $('#pickList').innerHTML = '';
+    setBackground(null);
+    $('#camFab').focus({ preventScroll: true });
+  }
+  function setMenu(on) {
+    if ($('#camMenu').hidden === !on) return;
+    $('#camMenu').hidden = !on;
+    $('#camMore').setAttribute('aria-expanded', on);
+    $('.camhud').inert = on;
+    syncHold();
+    $(on ? '#camMenuClose' : '#camMore').focus({ preventScroll: true });
   }
   function open(id, reps, opener) {
     var conf = CONF[id];
     if (!conf || ses) return;
     if (window.fitAudio) window.fitAudio.unlock();
     ses = { counter: createRepCounter(conf), conf: conf, goal: parseGoal(reps), opener: opener };
-    frames = 0;
+    frames = 0; switching = false; held = false;
     setText('#camName', EXBYID[id].name);
-    setText('#camHint', conf.hint + (conf.note ? ' ' + conf.note : ''));
+    var hint = conf.hint + (conf.note ? ' ' + conf.note : '');
+    setText('#camHint', hint);
+    setText('#camTip', hint);
+    $('#camTip').hidden = false;
+    clearTimeout(tipT);
+    tipT = setTimeout(hideTip, TIP_MS);
     $('#camCount').classList.remove('pop');
     paintCount(); paintSound();
+    try { localStorage.setItem(LAST_KEY, id); } catch (x) { /* ohne Speicher */ }
     box.hidden = false;
-    setBackground(true);
+    layout();
+    setBackground(box);
     emit('open', { exId: id });
     $('#camClose').focus();
     if (window.fitAudio) window.fitAudio.keepAwake(true);
     startCamera();
+    loadModel();               // parallel zur Kamera
   }
   function close() {
     if (!ses) return;
     var opener = ses.opener;
-    ses = null;
+    emit('close');              // zuerst: boss.js rechnet die Kampfzeit ab
+    ses = null; held = false; switching = false;
     stopStream();
     showLoading(''); showError('');
+    hideTip();
+    $('#camMenu').hidden = true; $('.camhud').inert = false;
+    $('#camMore').setAttribute('aria-expanded', false);
     box.hidden = true;
-    setBackground(false);
+    setBackground(null);
     if (window.fitAudio) window.fitAudio.keepAwake(false);
-    emit('close');
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }
 
   function init() {
     box = $('#cam'); video = $('#camVideo'); canvas = $('#camCanvas'); ctx = canvas.getContext('2d');
     video.muted = true;
-    $('#exlist').addEventListener('click', function (ev) {
-      var b = ev.target.closest('.cambtn');
-      if (b) open(b.dataset.ex, null, b);
+    video.addEventListener('playing', function () { switching = false; syncHold(); });   // Kamerawechsel fertig
+    video.addEventListener('loadedmetadata', layout);
+    video.addEventListener('resize', layout);          // Drehen des Geräts ändert das Videoformat
+    window.addEventListener('resize', layout);
+    $('#camFab').addEventListener('click', openPicker);
+    $('#pickClose').addEventListener('click', closePicker);
+    $('#pickBody').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ex]'); if (!b) return;
+      var id = b.dataset.ex, reps = b.dataset.reps;
+      closePicker();
+      open(id, reps, $('#camFab'));
     });
-    $('#editor').addEventListener('click', function (ev) {
-      var b = ev.target.closest('.cambtn'); if (!b) return;
-      var row = b.closest('.row');
-      var it = cur.days[+row.dataset.d].items[+row.dataset.i];
-      open(it.exId, it.reps, b);
-    });
+    $('#camMore').addEventListener('click', function () { setMenu(true); });
+    $('#camMenuClose').addEventListener('click', function () { setMenu(false); });
+    $('#camStage').addEventListener('click', function () { setMenu(false); });
+    $('#camTip').addEventListener('click', function () { hideTip(); $('#camMore').focus(); });
     $('#camClose').addEventListener('click', close);
     $('#camPlus').addEventListener('click', function () { manual(1); });
     $('#camMinus').addEventListener('click', function () { manual(-1); });
@@ -490,6 +654,7 @@
       if (!ses) return;
       facing = facing === 'user' ? 'environment' : 'user';
       ses.counter.interrupt();
+      switching = true; syncHold();
       startCamera();
     });
     $('#camSound').addEventListener('click', function () {
@@ -502,11 +667,17 @@
       if (!ses) return;
       if (stream) { showError(''); loadModel(); } else startCamera();
     });
-    document.addEventListener('keydown', function (ev) { if (ses && ev.key === 'Escape') { ev.preventDefault(); close(); } });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' || (!ses && $('#pick').hidden)) return;
+      ev.preventDefault();
+      if (!ses) closePicker();
+      else if (!$('#camMenu').hidden) setMenu(false);
+      else close();
+    });
     document.addEventListener('visibilitychange', function () {
       if (!ses) return;
-      if (document.visibilityState === 'hidden') { stopStream(); ses.counter.interrupt(); }
-      else startCamera();
+      if (document.visibilityState === 'hidden') { syncHold(); stopStream(); ses.counter.interrupt(); }
+      else { switching = true; startCamera(); syncHold(); }
     });
     window.addEventListener('pagehide', close);
   }
@@ -515,5 +686,5 @@
   window.RepCam.open = open;
   window.RepCam.close = close;
   window.RepCam.soundOn = function () { return sound; };
-  window.RepCam.info = function () { return { open: !!ses, frames: frames, delegate: delegate, model: !!model, live: !!stream }; };
+  window.RepCam.info = function () { return { open: !!ses, frames: frames, delegate: delegate, model: !!model, live: !!stream, ms: Math.round(avgMs), held: held, tracked: tracked }; };
 })();
