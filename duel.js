@@ -124,6 +124,7 @@
       '<h2 tabindex="-1" id="duelHead">' + title + '</h2>' + (note ? '<p class="hint">' + note + '</p>' : '') +
       '<div class="scores"><div><span>' + esc(me().name) + '</span><b>' + r.me + '</b></div><div><span>' + esc(r.opp) + botTag(r.bot) + '</span><b>' + r.them + '</b></div></div>' +
       '<p class="points">' + pts + '</p>' +
+      (r.form == null ? '' : '<p>Ausführung im Schnitt: <b>' + r.form + ' %</b></p>') +
       (r.rated ? '' : '<p class="hint">Du hast von Hand gezählt. Keine Punkte, kein Rekord.</p>') +
       (r.promoted ? '<p class="promo">Aufstieg! Du bist jetzt ' + r.after.label + '.</p>' : r.demoted ? '<p class="hint">Abgestiegen auf ' + r.after.label + '.</p>' : '') +
       (r.record ? '<p class="promo">Neuer Rekord: ' + r.me + ' Wiederholungen!</p>' : '') +
@@ -284,7 +285,7 @@
     R.save(store, res.state);
     lastRes = {
       score: score, me: mine, them: them, opp: d.opp.name, bot: !!d.times, rated: !d.manual, delta: res.delta, rating: res.state.rating,
-      after: res.after, promoted: res.promoted, demoted: res.demoted, record: res.record, left: o.left, aborted: o.aborted
+      after: res.after, promoted: res.promoted, demoted: res.demoted, record: res.record, left: o.left, aborted: o.aborted, form: window.RepCam.formAvg()
     };
     stopTick();
     if (o.aborted) leave(); else d.match = null;

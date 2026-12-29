@@ -102,12 +102,36 @@
     return { value: h / width, hands: hands, moved: moved };
   }
 
+  /* Ausführung einer Liegestütze in Prozent. Alle Grenzen sind geschätzte Richtwerte.
+     Teile: Tiefe, Arme oben gestreckt, Körper gerade (nur von der Seite messbar). Fehlt ein Teil, zählen die übrigen. */
+  function ramp(v, zero, full) { return Math.max(0, Math.min(1, (v - zero) / (full - zero))); }
+  function formScore(o) {
+    var parts = [
+      [45, o.view === 'front' ? ramp(o.low / o.top, 0.9, 0.5) : ramp(o.low, 140, 95), 'Geh tiefer runter'],
+      [25, o.stretch == null ? null : ramp(o.stretch, 125, 160), 'Streck oben die Arme'],
+      [30, o.body == null ? null : ramp(o.body, 135, 168), 'Halte den Körper gerade']
+    ].filter(function (p) { return p[1] != null; });
+    var sum = 0, weight = 0, worst = parts[0];
+    parts.forEach(function (p) { sum += p[0] * p[1]; weight += p[0]; if (p[1] < worst[1]) worst = p; });
+    return { score: Math.round(sum / weight * 100), tip: worst[1] < 0.8 ? worst[2] : 'Sauber!' };
+  }
+  function jointAngle(part, lm, side, aspect) {
+    var p = PARTS[part].map(function (k) { return point(lm, k, side, aspect); });
+    return p[0] && p[1] && p[2] ? angle(p[0], p[1], p[2]) : null;
+  }
+  function meanAngle(part, lm, aspect) {
+    var a = [0, 1].map(function (s) { return jointAngle(part, lm, s, aspect); }).filter(function (v) { return v != null; });
+    return a.length ? (a[0] + a[a.length - 1]) / 2 : null;
+  }
+
   function createRepCounter(cfg) {
     var dir = cfg.active < cfg.rest ? -1 : 1;                 // -1: Winkel wird in der Bewegung kleiner
     var minMs = cfg.minMs || 600;
     var count = 0, phase, side, view, buf, smooth, lastT, lastSeen, restT, top, low, anchor, movedT, viewT, proven;
+    var arm, stretch, bodySum, bodyN, form;       // Messwerte für die Ausführung
+    function clearForm() { arm = stretch = null; bodySum = bodyN = 0; }
     var lostMs = cfg.front ? PUSH_LOST_MS : LOST_MS;
-    function abort() { phase = 'wait'; buf = []; smooth = null; restT = 0; top = 0; low = 0; anchor = null; movedT = 0; }
+    function abort() { phase = 'wait'; buf = []; smooth = null; restT = 0; top = 0; low = 0; anchor = null; movedT = 0; clearForm(); }
     function clear() { abort(); side = null; view = 'side'; viewT = 0; proven = false; lastT = 0; lastSeen = null; }
     clear();
 
@@ -123,7 +147,7 @@
       var best = a.vis >= b.vis ? a : b;
       return cur && (phase === 'active' || best.vis - cur.vis < 0.15) ? cur : best;
     }
-    function result(status, counted) { return { count: count, phase: phase, status: status, value: smooth, side: side, view: view, counted: !!counted }; }
+    function result(status, counted) { return { count: count, phase: phase, status: status, value: smooth, side: side, view: view, counted: !!counted, form: counted && cfg.front ? form : null }; }
     function missing(status, t) {
       if (lastSeen == null || t - lastSeen > lostMs) abort();
       return result(status);
@@ -143,6 +167,15 @@
       return ok;
     }
 
+    function trackForm(lm, aspect) {
+      if (phase === 'rest') {
+        var e = view === 'front' ? meanAngle('elbow', lm, aspect) : smooth;
+        if (e != null) { arm = arm == null ? e : arm + (e - arm) * 0.4; stretch = Math.max(stretch || 0, arm); }
+      } else if (phase === 'active' && view === 'side') {
+        var b = jointAngle('hip', lm, side, aspect);
+        if (b != null) { bodySum += b; bodyN++; }
+      }
+    }
     // Zurück nach oben: der größte Teil des eigenen Wegs reicht, ganz durchgestreckte Arme sind nicht nötig
     function pushStep(t, start, down, nearTop) {
       if (phase === 'wait') {
@@ -155,6 +188,8 @@
         low = Math.min(low, smooth);
         if (smooth >= low + (top - low) * BACK) {
           var counted = complete(t);
+          if (counted) form = formScore({ view: view, top: top, low: low, stretch: stretch, body: bodyN ? bodySum / bodyN : null });
+          clearForm();
           phase = 'rest'; restT = t; top = smooth;
           return counted;
         }
@@ -172,6 +207,7 @@
       else if (!movedT) movedT = t;
       else if (t - movedT > MOVED_MS) { abort(); return result('pose'); }
       if (!filter(m.value, t)) return result('ok');
+      trackForm(lm, aspect);
       var counted = pushStep(t, TOP_MIN, top * DOWN, top * UP);
       if (phase === 'wait') return result('pose');
       if (!anchor || (phase === 'rest' && !m.moved && smooth >= top * UP)) anchor = m.hands;
@@ -206,6 +242,7 @@
       if (!filter(m.value, t)) return result('ok');
 
       if (cfg.front) {
+        trackForm(lm, aspect);
         var done = pushStep(t, SIDE_TOP, Math.min(SIDE_LOW, top - SIDE_DROP), top - 15);
         return result('ok', done);
       }
@@ -502,12 +539,13 @@
     var w = video.videoWidth, h = video.videoHeight;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     drawSkeleton(lm, w, h);
+    drawAngles(lm, w, h);
     var r = ses.counter.update(lm, t, w / h);
     status(statusText(r));
     if (r.status === 'ok' || r.status === 'pose') { seenAt = t; setTracked(true); }
     else if (t - seenAt > 400) setTracked(false);          // kurze Aussetzer nicht anzeigen
     if (r.phase === 'rest') hideTip();     // Ausgangsposition erkannt
-    if (r.counted) repDone(1, false);
+    if (r.counted) { if (r.form) formDone(r.form); repDone(1, false); }
   }
   function drawSkeleton(lm, w, h) {
     ctx.clearRect(0, 0, w, h);
@@ -531,7 +569,47 @@
     });
   }
 
+  // Gradzahlen an Ellbogen, Schulter, Hüfte und Knie: Winkel, wie er im Bild zu sehen ist
+  var JOINTS = [[11, 13, 15], [12, 14, 16], [13, 11, 23], [14, 12, 24], [11, 23, 25], [12, 24, 26], [23, 25, 27], [24, 26, 28]], shown = {};
+  function drawAngles(lm, w, h) {
+    if (!lm) { shown = {}; return; }
+    var scale = Math.max(canvas.clientWidth / w, canvas.clientHeight / h) || 1, px = 14 / scale;
+    var flip = $('#camStage').classList.contains('mirror'), placed = [];
+    var px3 = function (i) { return { x: lm[i].x * w, y: lm[i].y * h }; };
+    ctx.font = '800 ' + px + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    JOINTS.map(function (j) {
+      return { j: j, v: Math.min.apply(null, j.map(function (i) { return lm[i] ? lm[i].visibility == null ? 1 : lm[i].visibility : 0; })) };
+    }).sort(function (a, b) { return b.v - a.v; }).forEach(function (o) {
+      var id = o.j[1];
+      if (o.v < VIS) { delete shown[id]; return; }
+      var a = angle(px3(o.j[0]), px3(id), px3(o.j[2])), c = px3(id);
+      shown[id] = shown[id] == null ? a : shown[id] + (a - shown[id]) * 0.35;      // ruhige Anzeige
+      var bw = px * 2.9, bh = px * 1.35, x = c.x, y = c.y - px * 1.3;
+      x = Math.max(bw / 2, Math.min(w - bw / 2, x)); y = Math.max(bh / 2, Math.min(h - bh / 2, y));
+      // Liegen linke und rechte Seite übereinander, bleibt nur die besser sichtbare Zahl
+      if (placed.some(function (p) { return Math.abs(p.x - x) < bw && Math.abs(p.y - y) < bh; })) return;
+      placed.push({ x: x, y: y });
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);                 // das Bild ist gespiegelt, die Zahl soll lesbar bleiben
+      ctx.fillStyle = 'rgba(10,10,11,.78)'; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.fillStyle = '#fbb50b'; ctx.fillText(Math.round(shown[id]) + '°', 0, px * 0.06);
+      ctx.restore();
+    });
+  }
+
   /* ---------- Anzeige und Bedienung ---------- */
+  function formAvg() { return ses && ses.forms.length ? Math.round(ses.forms.reduce(function (a, b) { return a + b; }, 0) / ses.forms.length) : null; }
+  function clearForms() { ses.forms = []; $('#camForm').hidden = true; }
+  function formDone(f) {
+    ses.forms.push(f.score);
+    var el = $('#camForm');
+    el.className = 'camform ' + (f.score >= 80 ? 'good' : f.score >= 50 ? 'mid' : 'low');
+    setText('#camFormNow', f.score + ' %');
+    setText('#camFormTip', f.tip);
+    setText('#camFormAvg', 'Schnitt ' + formAvg() + ' %');
+    el.hidden = false;
+  }
   function tickSound() { if (sound && window.fitAudio) window.fitAudio.tick(); }
   function paintCount() {
     var n = ses.counter.count;
@@ -639,7 +717,8 @@
     var conf = CONF[id], mode = (opts && opts.mode) || '';
     if (!conf || ses) return;
     if (window.fitAudio) window.fitAudio.unlock();
-    ses = { counter: createRepCounter(conf), conf: conf, goal: parseGoal(reps), opener: opener };
+    ses = { counter: createRepCounter(conf), conf: conf, goal: parseGoal(reps), opener: opener, forms: [] };
+    clearForms(); shown = {};
     box.classList.toggle('duel', mode === 'duel');
     if (mode === 'duel') box.classList.add('noboss');
 
@@ -684,7 +763,7 @@
   // Beginn eines Duells: Aufwärm-Wiederholungen zählen nicht
   function resetCount() {
     if (!ses) return;
-    ses.counter.reset();
+    ses.counter.reset(); clearForms();
     hideTip();
     paintCount();
   }
@@ -713,7 +792,7 @@
     $('#camClose').addEventListener('click', close);
     $('#camPlus').addEventListener('click', function () { manual(1); });
     $('#camMinus').addEventListener('click', function () { manual(-1); });
-    $('#camReset').addEventListener('click', function () { if (!ses) return; ses.counter.reset(); paintCount(); emit('reset'); });
+    $('#camReset').addEventListener('click', function () { if (!ses) return; ses.counter.reset(); clearForms(); paintCount(); emit('reset'); });
     $('#camSwitch').addEventListener('click', function () {
       if (!ses) return;
       facing = facing === 'user' ? 'environment' : 'user';
@@ -752,6 +831,7 @@
   window.RepCam.openPicker = openPicker;
   window.RepCam.resetCount = resetCount;
 
+  window.RepCam.formAvg = formAvg;
   window.RepCam.soundOn = function () { return sound; };
   window.RepCam.info = function () { return { open: !!ses, frames: frames, delegate: delegate, model: !!model, live: !!stream, ms: Math.round(avgMs), held: held, tracked: tracked }; };
 })();
