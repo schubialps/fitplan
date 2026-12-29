@@ -250,6 +250,13 @@ html[data-view="lib"] .actions, html[data-view="plan"] .actions, html[data-view=
 .list .res { flex: none; width: 76px; font-size: .78rem; font-weight: 900; text-transform: uppercase; color: var(--muted); }
 .res.win { color: var(--good) !important; }
 .res.loss { color: var(--bad) !important; }
+.ladder { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ladder li { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 10px 4px; text-align: center; line-height: 1.25; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.ladder li.me { border-color: var(--accent); background: var(--accent-soft); }
+.ladder li.locked .badge { opacity: .5; }
+.ladder b { font-size: .85rem; }
+.ladder small { font-size: .72rem; color: var(--muted); }
+.ladder .here { font-size: .72rem; font-weight: 900; color: var(--accent); }
 .botbadge { display: inline-block; padding: 0 6px; font-size: .65rem; font-weight: 900; line-height: 1.5; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); border: 1px solid currentColor; border-radius: 6px; vertical-align: middle; }
 .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .versus strong { font-size: 1.6rem; font-weight: 900; font-style: italic; color: var(--accent); }
@@ -303,10 +310,17 @@ html.camopen, html.camopen body { overflow: hidden; }
 .duellead { margin: 4px 0 0; font-weight: 900; text-transform: uppercase; }
 .duelunrated { margin: 4px 0; font-weight: 800; color: var(--no); }
 .duelcard { border-color: var(--gold); }
-.duelcount { font-size: 3.4rem; font-weight: 900; line-height: 1; color: var(--gold); }
+.duelcount { font-size: 3rem; font-weight: 900; line-height: 1; color: var(--gold); }
 .duelcount:empty { display: none; }
-.duelcard .gamebtn { min-width: 140px; }
+.cam .camdock .duelcard { padding-top: 4px; padding-bottom: 4px; }
+.duelcard { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.duelcard[hidden] { display: none; }
+.duelcard p { margin: 0 !important; }
+.duelcard .gamebtn { flex: none; min-width: 76px; }
 .cam.duel .camdock { scrollbar-width: none; }
+.cam.duel .camdock .camtip { font-size: .78rem; line-height: 1.3; padding: 3px 10px; }
+/* Statuszeile bleibt sichtbar, auch wenn der Hinweis nicht ganz passt */
+.cam.duel .camfoot { position: sticky; bottom: 0; background: #0a0a0b; }
 @media (max-height: 700px) { .duelcount { font-size: 2.4rem; } .cam.duel .camdock .camtip { font-size: .72rem; line-height: 1.25; } }
 
 

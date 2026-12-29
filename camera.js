@@ -18,7 +18,10 @@
   var IDX = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28] };
   var PARTS = { elbow: ['shoulder', 'elbow', 'wrist'], knee: ['hip', 'knee', 'ankle'], hip: ['shoulder', 'hip', 'knee'], tilt: ['shoulder', 'hip'] };
   // Ansicht von vorn (Liegestütze): Höhe der Schultern über den Händen, geteilt durch die Schulterbreite
-  var TOP_MIN = 0.85, UP = 0.85, DOWN = 0.62, HANDS_STILL = 0.45;
+  var TOP_MIN = 0.75, UP = 0.85, DOWN = 0.68, HANDS_STILL = 0.6;
+  // Liegestütze: Wendepunkte aus der eigenen Bewegung statt fester Winkel. Verdeckte Gelenke werden länger überbrückt.
+  // BACK = Anteil des Wegs nach oben, ab dem gezählt wird; Winkel in Grad für die Ansicht von der Seite
+  var PUSH_VIS = 0.3, PUSH_LOST_MS = 1200, BACK = 0.65, SIDE_TOP = 130, SIDE_LOW = 118, SIDE_DROP = 35, MOVED_MS = 600;
 
   function angle(a, b, c) {
     var x1 = a.x - b.x, y1 = a.y - b.y, x2 = c.x - b.x, y2 = c.y - b.y;
@@ -26,9 +29,9 @@
   }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   // Landmarke eines Körperteils; x mit dem Seitenverhältnis entzerrt, null wenn nicht sicher sichtbar
-  function point(lm, part, side, aspect) {
+  function point(lm, part, side, aspect, minVis) {
     var p = lm[IDX[part][side]];
-    if (!p || (p.visibility != null && p.visibility < VIS) || p.x < -0.05 || p.x > 1.05 || p.y < -0.05 || p.y > 1.05) return null;
+    if (!p || (p.visibility != null && p.visibility < (minVis || VIS)) || p.x < -0.05 || p.x > 1.05 || p.y < -0.05 || p.y > 1.05) return null;
     return { x: p.x * aspect, y: p.y, v: p.visibility == null ? 1 : p.visibility };
   }
   // Grobe Körperlage, damit Herumlaufen oder Aufstehen nicht mitzählt
@@ -48,10 +51,16 @@
     if (gate.hipsUp) return h.y < s.y + 0.03;
     return true;
   }
+  // Liegestütze von der Seite: ohne sichtbare Hüfte reicht es, dass die Hand unter dem Ellbogen steht
+  function pushGateOk(cfg, lm, side, aspect) {
+    if (point(lm, 'hip', side, aspect)) return gateOk(cfg.gate, lm, side, aspect);
+    var s = point(lm, 'shoulder', side, aspect, PUSH_VIS), e = point(lm, 'elbow', side, aspect, PUSH_VIS), w = point(lm, 'wrist', side, aspect, PUSH_VIS);
+    return !!s && !!e && !!w && w.y > e.y && w.y > s.y;
+  }
   function measure(cfg, lm, side, aspect) {
     var pts = [], vis = 1, i;
     for (i = 0; i < PARTS[cfg.measure].length; i++) {
-      var p = point(lm, PARTS[cfg.measure][i], side, aspect);
+      var p = point(lm, PARTS[cfg.measure][i], side, aspect, cfg.front ? PUSH_VIS : 0);
       if (!p) return null;
       pts.push(p); vis = Math.min(vis, p.v);
     }
@@ -74,22 +83,32 @@
     if (ref) return width / ref;
     return ls && rs && width > 0.12 ? 1 : null;    // Ellbogen und Hüfte verdeckt: breite Schultern = von vorn
   }
-  function measureFront(lm, aspect) {
-    var ls = point(lm, 'shoulder', 0, aspect), rs = point(lm, 'shoulder', 1, aspect);
-    var lw = point(lm, 'wrist', 0, aspect), rw = point(lm, 'wrist', 1, aspect);
-    if (!ls || !rs || !lw || !rw) return { status: 'hidden' };
-    var width = dist(ls, rs), h = ((lw.y + rw.y) - (ls.y + rs.y)) / 2;
+  // anchor: zuletzt sichere Lage der Hände. Sie liegen am Boden, also gilt sie weiter, wenn eine Hand verdeckt ist
+  function measureFront(lm, aspect, anchor) {
+    var ls = point(lm, 'shoulder', 0, aspect, PUSH_VIS), rs = point(lm, 'shoulder', 1, aspect, PUSH_VIS);
+    if (!ls || !rs) return { status: 'hidden' };
+    var width = dist(ls, rs), limit = Math.max(HANDS_STILL * width, 0.08), moved = false, sum = 0, n = 0;
     if (width < 0.05) return { status: 'hidden' };
-    if (h <= 0) return { status: 'pose' };
-    return { value: h / width, width: width, hands: [lw, rw] };
+    var hands = [0, 1].map(function (s) {
+      var w = point(lm, 'wrist', s, aspect, PUSH_VIS), a = anchor && anchor[s];
+      if (w && a && dist(w, a) > limit) { moved = true; w = null; }
+      var use = w || a;
+      if (use) { sum += use.y; n++; }
+      return use;
+    });
+    if (!n) return { status: 'hidden' };
+    var h = sum / n - (ls.y + rs.y) / 2;
+    if (h <= 0 && !anchor) return { status: 'pose' };
+    return { value: h / width, hands: hands, moved: moved };
   }
 
   function createRepCounter(cfg) {
     var dir = cfg.active < cfg.rest ? -1 : 1;                 // -1: Winkel wird in der Bewegung kleiner
     var minMs = cfg.minMs || 600;
-    var count = 0, phase, side, view, buf, smooth, lastT, lastSeen, restT, top, anchor;
-    function abort() { phase = 'wait'; buf = []; smooth = null; restT = 0; top = 0; anchor = null; }
-    function clear() { abort(); side = null; view = 'side'; lastT = 0; lastSeen = null; }
+    var count = 0, phase, side, view, buf, smooth, lastT, lastSeen, restT, top, low, anchor, movedT, viewT, proven;
+    var lostMs = cfg.front ? PUSH_LOST_MS : LOST_MS;
+    function abort() { phase = 'wait'; buf = []; smooth = null; restT = 0; top = 0; low = 0; anchor = null; movedT = 0; }
+    function clear() { abort(); side = null; view = 'side'; viewT = 0; proven = false; lastT = 0; lastSeen = null; }
     clear();
 
     // Seite bzw. Bein wählen: 'best' = besser sichtbar, 'min'/'max' = Winkel, 'low' = Standbein (tieferer Fuß)
@@ -106,7 +125,7 @@
     }
     function result(status, counted) { return { count: count, phase: phase, status: status, value: smooth, side: side, view: view, counted: !!counted }; }
     function missing(status, t) {
-      if (lastSeen == null || t - lastSeen > LOST_MS) abort();
+      if (lastSeen == null || t - lastSeen > lostMs) abort();
       return result(status);
     }
     // Median über drei Bilder gegen Ausreißer, danach zeitabhängig glätten
@@ -120,27 +139,42 @@
     }
     function complete(t) {
       var ok = t - restT >= minMs;
-      if (ok) count++;
+      if (ok) { count++; proven = true; }
       return ok;
     }
 
-    // Von vorn: relativ zur eigenen oberen Position zählen, die Hände müssen liegen bleiben
-    function updateFront(lm, t, aspect) {
-      var m = measureFront(lm, aspect);
-      if (m.value == null) return missing(m.status, t);
-      if (lastSeen != null && t - lastSeen > LOST_MS) abort();
-      lastSeen = t;
-      if (!filter(m.value, t)) return result('ok');
-      if (anchor && Math.max(dist(anchor[0], m.hands[0]), dist(anchor[1], m.hands[1])) > HANDS_STILL * m.width) { abort(); return result('pose'); }
-      var counted = false;
+    // Zurück nach oben: der größte Teil des eigenen Wegs reicht, ganz durchgestreckte Arme sind nicht nötig
+    function pushStep(t, start, down, nearTop) {
       if (phase === 'wait') {
-        if (smooth >= TOP_MIN) { phase = 'rest'; top = smooth; anchor = m.hands; restT = t; }
-        else return result('pose');
-      } else if (smooth >= top * UP) {
-        if (phase === 'active') counted = complete(t);
-        phase = 'rest'; restT = t; anchor = m.hands;
-        top = Math.max(smooth, top - (top - smooth) * 0.05);
-      } else if (phase === 'rest' && smooth <= top * DOWN) phase = 'active';
+        if (smooth < start) return false;
+        phase = 'rest'; top = smooth; restT = t;
+      } else if (phase === 'rest') {
+        if (smooth >= nearTop) { restT = t; top = Math.max(smooth, top - (top - smooth) * 0.05); }
+        if (smooth <= down) { phase = 'active'; low = smooth; }
+      } else {
+        low = Math.min(low, smooth);
+        if (smooth >= low + (top - low) * BACK) {
+          var counted = complete(t);
+          phase = 'rest'; restT = t; top = smooth;
+          return counted;
+        }
+      }
+      return false;
+    }
+
+    // Von vorn: Höhe der Schultern über den Händen, die Hände müssen liegen bleiben
+    function updateFront(lm, t, aspect) {
+      if (lastSeen != null && t - lastSeen > lostMs) abort();
+      var m = measureFront(lm, aspect, anchor);
+      if (m.value == null) return missing(m.status, t);
+      lastSeen = t;
+      if (!m.moved) movedT = 0;
+      else if (!movedT) movedT = t;
+      else if (t - movedT > MOVED_MS) { abort(); return result('pose'); }
+      if (!filter(m.value, t)) return result('ok');
+      var counted = pushStep(t, TOP_MIN, top * DOWN, top * UP);
+      if (phase === 'wait') return result('pose');
+      if (!anchor || (phase === 'rest' && !m.moved && smooth >= top * UP)) anchor = m.hands;
       return result('ok', counted);
     }
 
@@ -151,7 +185,10 @@
         var r = phase === 'active' ? null : frontRatio(lm, aspect);
         if (r != null) {
           var next = r > 0.75 ? 'front' : r < 0.45 ? 'side' : view;
-          if (next !== view) { view = next; abort(); side = null; lastSeen = null; }
+          // Erst wechseln, wenn die neue Ansicht anhält: ein Sprung darf keine Wiederholung kosten
+          if (next === view) viewT = 0;
+          else if (!viewT) viewT = t;
+          else if (t - viewT > (proven ? 1000 : 200)) { view = next; viewT = 0; proven = false; abort(); side = null; lastSeen = null; }
         }
         if (view === 'front') return updateFront(lm, t, aspect);
       }
@@ -159,15 +196,19 @@
       [0, 1].forEach(function (s) {
         var m = measure(cfg, lm, s, aspect);
         if (!m) return;
-        if (gateOk(cfg.gate, lm, s, aspect)) list.push(m); else status = 'pose';
+        if ((cfg.front ? pushGateOk(cfg, lm, s, aspect) : gateOk(cfg.gate, lm, s, aspect))) list.push(m); else status = 'pose';
       });
       if (!list.length) return missing(status, t);
       var m = pick(list);
-      if (lastSeen != null && t - lastSeen > LOST_MS) abort();
-      else if ((cfg.side || 'best') === 'best' && side != null && m.side !== side) { buf = []; smooth = null; if (phase === 'active') abort(); }
+      if (lastSeen != null && t - lastSeen > lostMs) abort();
+      else if ((cfg.side || 'best') === 'best' && side != null && m.side !== side) { buf = []; smooth = null; if (phase === 'active' && !cfg.front) abort(); }
       side = m.side; lastSeen = t;
       if (!filter(m.value, t)) return result('ok');
 
+      if (cfg.front) {
+        var done = pushStep(t, SIDE_TOP, Math.min(SIDE_LOW, top - SIDE_DROP), top - 15);
+        return result('ok', done);
+      }
       var atRest = (smooth - cfg.rest) * dir <= 0, atActive = (smooth - cfg.active) * dir >= 0, counted = false;
       if (atRest) {
         if (phase === 'active') counted = complete(t);
@@ -196,7 +237,7 @@
   function C(m, rest, active, gate, extra) {
     return Object.assign({ measure: m, rest: rest, active: active, gate: gate || null, hint: SEITE }, extra);
   }
-  var PUSH = C('elbow', 150, 105, FLACH, { front: true, hint: STUETZ });
+  var PUSH = C('elbow', 150, 105, FLACH, { front: true, hint: STUETZ, minMs: 350 });
   var PULL = C('elbow', 145, 95, HANG, { hint: VORN, minMs: 800 });
   var SEITENWECHSEL = 'Gezählt wird das arbeitende Bein. Nach dem Seitenwechsel läuft die Zahl weiter.';
   var BEIDE = 'Jede Streckung zählt 1, links und rechts zusammen.';
@@ -383,7 +424,7 @@
             baseOptions: { modelAssetPath: base + 'pose_landmarker_lite.task', delegate: d },
             runningMode: 'VIDEO', numPoses: 1,
             // Etwas unter dem Standard 0,5: Person schneller finden und seltener verlieren (jede neue
-            // Suche kostet Zeit). Gezählt wird weiterhin nur mit sicher sichtbaren Gelenken (VIS).
+            // Suche kostet Zeit). Gezählt wird nur mit sichtbaren Gelenken (VIS, bei Liegestützen PUSH_VIS).
             minPoseDetectionConfidence: 0.35, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4
           }).then(function (m) { delegate = d; return warmUp(m); });
         }

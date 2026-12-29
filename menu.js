@@ -48,10 +48,19 @@
     var pts = !h.rated ? 'ohne Wertung' : (h.delta > 0 ? '+' : '') + h.delta;
     return '<li><span class="res ' + cls + '">' + word + '</span><span class="who"><b>' + esc(h.opp) + (h.bot ? ' <span class="botbadge">Bot</span>' : '') + '</b><small>' + esc(exName(h.ex)) + ' · ' + (+h.me || 0) + ' : ' + (+h.them || 0) + '</small></span><span class="val">' + pts + '</span></li>';
   }
+  // Alle Ränge als Treppe, der eigene ist hervorgehoben
+  function ladder(rating) {
+    var mine = R.rankFor(rating).index;
+    return '<h2>Alle Ränge</h2><ol class="ladder">' + R.RANKS.map(function (x, i) {
+      var r = R.rankFor(x[3]), state = i === mine ? 'me' : i > mine ? 'locked' : '';
+      return '<li class="' + state + '"' + (i === mine ? ' aria-current="true"' : '') + '>' + R.badge(r, 48) + '<b>' + r.label + '</b><small>ab ' + r.from + ' Punkten</small>' +
+        (i === mine ? '<span class="here">Du bist hier</span>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
   function rankPane() {
     var s = R.load(store);
     return rankCard(s) +
-      '<div class="stats">' + stat(s.w, 'Siege') + stat(s.l, 'Niederlagen') + stat(s.d, 'Remis') + '</div>' +
+      '<div class="stats">' + stat(s.w, 'Siege') + stat(s.l, 'Niederlagen') + stat(s.d, 'Remis') + '</div>' + ladder(s.rating) +
       '<h2>Letzte Kämpfe</h2>' + (s.history.length ? '<ul class="list">' + s.history.map(historyRow).join('') + '</ul>' : '<p class="empty">Noch keine Kämpfe. Such dir unten einen Gegner.</p>');
   }
   var RANGES = [['day', 'Heute'], ['week', 'Woche'], ['all', 'Gesamt'], ['rating', 'Wertung']];

@@ -197,7 +197,7 @@
     $('#duelMe').textContent = me().name;
     $('#duelLos').hidden = false;
     setText('#duelCount', '');
-    setText('#duelInfo', 'Stell dich auf. Der Countdown startet, sobald Kamera und Erkennung bereit sind.');
+    setText('#duelInfo', 'Stell dich auf. Es geht los, sobald die Kamera bereit ist.');
     setText('#duelWarn', 'Schließen vor dem Start zählt nicht.');
     paintHud();
     stopTick(); tick = setInterval(step, 100);
