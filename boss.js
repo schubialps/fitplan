@@ -186,6 +186,7 @@
     clearTimeout(wordT);
     setText('#hitText', text);
     setText('#hitCombo', n > 1 ? 'KOMBO x' + n : '');
+    el.classList.toggle('perfect', text === 'PERFEKT!');
     el.hidden = !text && n < 2;
     el.classList.remove('go');
     void el.offsetWidth;
@@ -226,13 +227,13 @@
   }
 
   function onRep(ev) {
-    if (duel) return;
+    if (duel) { if (ev.detail.praise && $('#duelCard').hidden) word(ev.detail.praise, 0); return; }
     var delta = ev.detail.delta, now = performance.now();
     sync();
     if (delta < 0) { chain = null; hideWord(); }
     else chain = combo(chain, now);
     var n = chain ? chain.n : 0;
-    if (!on || over) { if (delta > 0) word('', n); return; }
+    if (!on || over) { if (delta > 0) word(ev.detail.praise || '', n); return; }
     var before = st;
     st = damage(st, delta);
     var gained = won(st) && !won(before), lost = won(before) && !won(st);
@@ -243,7 +244,7 @@
     render();
     if (hpLeft(st) < hpLeft(before)) {
       hit();
-      word(gained ? 'K.O.!' : ['TREFFER!', 'STARK!', 'WUCHT!', 'BÄM!'][wordN++ % 4], n);
+      word(gained ? 'K.O.!' : ev.detail.praise || ['TREFFER!', 'STARK!', 'WUCHT!', 'BÄM!'][wordN++ % 4], n);
       sound(function (a) { a.tone(190, 0.16, 0.05, 'triangle'); });
       if (gained) {
         announce(winText());

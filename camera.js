@@ -9,7 +9,7 @@
    Ereignisse werden erst nach DOMContentLoaded verbunden.
    Ereignisse auf document (z. B. für boss.js):
    repcam:open {exId, mode}, repcam:rep
- {delta, count, manual}, repcam:reset, repcam:close,
+ {delta, count, manual, praise}, repcam:reset, repcam:close,
    repcam:hold {on} (Menü, Hintergrund, Kamerawechsel), repcam:picker {exId, reps} (Auswahl gezeichnet) */
 (function () {
   /* ---------- Zähllogik (ohne DOM) ---------- */
@@ -545,7 +545,7 @@
     if (r.status === 'ok' || r.status === 'pose') { seenAt = t; setTracked(true); }
     else if (t - seenAt > 400) setTracked(false);          // kurze Aussetzer nicht anzeigen
     if (r.phase === 'rest') hideTip();     // Ausgangsposition erkannt
-    if (r.counted) { if (r.form) formDone(r.form); repDone(1, false); }
+    if (r.counted) { if (r.form) formDone(r.form); repDone(1, false, r.form); }
   }
   function drawSkeleton(lm, w, h) {
     ctx.clearRect(0, 0, w, h);
@@ -601,6 +601,8 @@
   /* ---------- Anzeige und Bedienung ---------- */
   function formAvg() { return ses && ses.forms.length ? Math.round(ses.forms.reduce(function (a, b) { return a + b; }, 0) / ses.forms.length) : null; }
   function clearForms() { ses.forms = []; $('#camForm').hidden = true; }
+  // Großes Lob im Bild; leer, wenn die Ausführung dafür nicht reicht
+  function praise(f) { return !f ? '' : f.score >= 90 ? 'PERFEKT!' : f.score >= 75 ? 'SEHR GUT!' : f.score >= 60 ? 'GUT!' : ''; }
   function formDone(f) {
     ses.forms.push(f.score);
     var el = $('#camForm');
@@ -611,8 +613,30 @@
     el.hidden = false;
   }
   function tickSound() { if (sound && window.fitAudio) window.fitAudio.tick(); }
+  /* Punkte-Skala: jeder Punkt eine Wiederholung (ab 50 mehrere), der Strich steht beim aktuellen Stand.
+     Sie reicht bis zum Ziel aus dem Plan, sonst bis 10; danach wächst sie mit. */
+  var scaleMax = 0;
+  function scaleEnd(n, goal) {
+    if (goal && n <= goal) return goal;
+    var steps = [10, 20, 30, 50];
+    for (var i = 0; i < steps.length; i++) if (n <= steps[i]) return steps[i];
+    return Math.ceil(n / 50) * 50;
+  }
+  function paintScale(n) {
+    var max = scaleEnd(n, ses.goal ? ses.goal.min : 0), step = Math.ceil(max / 30), i, html = '';
+    if (max !== scaleMax) {
+      scaleMax = max;
+      for (i = 0; i <= max; i += step) html += '<i data-n="' + i + '" style="left:' + i / max * 100 + '%"' + (i % 5 === 0 ? ' class="big"' : '') + '></i>';
+      [0, max / 2, max].forEach(function (v) { if (v % 1 === 0) html += '<small style="left:' + v / max * 100 + '%">' + v + '</small>'; });
+      $('#scaleDots').innerHTML = html;
+    }
+    $('#scaleDots').querySelectorAll('i').forEach(function (el) { el.classList.toggle('on', n > 0 && +el.dataset.n <= n); });
+    $('#scaleFill').style.width = $('#scaleMark').style.left = n / max * 100 + '%';
+    setText('#scaleNum', String(n));
+  }
   function paintCount() {
     var n = ses.counter.count;
+    paintScale(n);
     setText('#camNum', String(n));
     setText('#camGoal', ses.goal ? '/ ' + ses.goal.label : '');
     var el = $('#camCount');
@@ -630,10 +654,11 @@
     el.classList.add('pop');
   }
   // Jede Änderung um eine Wiederholung läuft hier durch (automatisch oder per Knopf)
-  function repDone(delta, manual) {
+  function repDone(delta, manual, form) {
     paintCount();
     if (delta > 0) { hideTip(); pop(); tickSound(); }
-    emit('rep', { delta: delta, count: ses.counter.count, manual: manual });
+    if (form && form.score >= 90 && sound && window.fitAudio) window.fitAudio.tone(1760, 0.18, 0.1);
+    emit('rep', { delta: delta, count: ses.counter.count, manual: manual, praise: praise(form) });
   }
   function manual(n) {
     if (!ses) return;
