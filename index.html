@@ -14,15 +14,15 @@
 <meta name="apple-mobile-web-app-title" content="FitPlan">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top no-print">
   <div class="wrap bar">
-    <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Fit<b>Plan</b></span></div>
+    <div class="brand"><img src="icon.svg?v=2" alt="" width="34" height="34"><span>Fit<b>Plan</b></span></div>
     <button id="themeBtn"
  class="btn icon" type="button" title="Hell/Dunkel wechseln" aria-label="Hell/Dunkel wechseln">&#9680;</button>
   </div>
@@ -220,6 +220,7 @@
         <div id="bossWin" class="camcard bosswin" hidden>
           <p id="bossWinText"></p>
           <p id="bossWinXp" class="winxp"></p>
+          <button type="button" id="bossAgain" class="gamebtn ghost">Nochmal kämpfen</button>
           <button type="button" id="bossNext" class="gamebtn">Nächster Boss</button>
         </div>
         <div id="bossFail" class="camcard bosswin" hidden>

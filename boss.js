@@ -8,7 +8,7 @@
      Stand: { i: Nummer des aktuellen Bosses, dmg: angerechnete Wiederholungen, used: verbrauchte Kampfzeit in ms }.
      dmg darf über die Lebenspunkte hinausgehen: So nimmt „−1“ zuerst das Überzählen zurück
      und erst danach den Sieg. Der nächste Boss beginnt immer bei 0 Schaden. */
-  var STORE = 'fit_boss', XP_STORE = 'fit_xp';
+  var STORE = 'fit_boss', XP_STORE = 'fit_xp', BEST_STORE = 'fit_boss_best';
   var COMBO_MS = 4000;
   var BOSSES = [
     { id: 'tom', name: 'Trainee Tom', hp: 5 },
@@ -72,8 +72,15 @@
   function loadXp(store) {
     try { var n = Number(store.getItem(XP_STORE)); return int(n) ? n : 0; } catch (x) { return 0; }
   }
+  // Bosse 0 bis best−1 wurden schon einmal besiegt; bleibt auch nach „Neu starten“ erhalten
+  function loadBest(store) {
+    var n = 0;
+    try { n = Number(store.getItem(BEST_STORE)); } catch (x) { /* ohne Speicher */ }
+    return Math.max(int(n) && n <= BOSSES.length ? n : 0, beaten(load(store)));
+  }
+  function saveBest(store, n) { try { store.setItem(BEST_STORE, String(n)); } catch (x) { /* ohne Speicher weiter */ } }
   function saveXp(store, n) { try { store.setItem(XP_STORE, String(n)); } catch (x) { /* ohne Speicher weiter */ } }
-  window.BossLogic = { BOSSES: BOSSES, COMBO_MS: COMBO_MS, fresh: fresh, hpLeft: hpLeft, won: won, allDone: allDone, beaten: beaten, damage: damage, resetCurrent: resetCurrent, next: next, limit: limit, timeLeft: timeLeft, ticking: ticking, tick: tick, combo: combo, xpFor: xpFor, level: level, load: load, save: save, loadXp: loadXp, saveXp: saveXp };
+  window.BossLogic = { BOSSES: BOSSES, COMBO_MS: COMBO_MS, fresh: fresh, hpLeft: hpLeft, won: won, allDone: allDone, beaten: beaten, damage: damage, resetCurrent: resetCurrent, next: next, limit: limit, timeLeft: timeLeft, ticking: ticking, tick: tick, combo: combo, xpFor: xpFor, level: level, load: load, save: save, loadXp: loadXp, saveXp: saveXp, loadBest: loadBest };
 
   /* ---------- Anzeige ---------- */
   var ON_KEY = 'fit_boss_on', TIME_KEY = 'fit_boss_time';
@@ -83,7 +90,13 @@
     on = store.getItem(ON_KEY) !== 'off';        // Standard: an; ein ausdrückliches „aus“ bleibt
     timeOn = store.getItem(TIME_KEY) !== 'off';
   } catch (x) { /* ohne Speicher */ }
-  var st = load(store), xp = loadXp(store);
+  var st = load(store), xp = loadXp(store), best = loadBest(store), bestBefore = best;
+  // Revanche: Kampf gegen einen schon besiegten Boss. st ist dann nur der laufende Kampf,
+  // der gespeicherte Stand (aktueller Gegner) bleibt unberührt; halbe XP.
+  var replay = false, chosen = null;   // chosen: in der Auswahl angetippter Boss
+  function persist() { if (!replay) save(store, st); }
+  function gain(i) { return replay ? xpFor(i) / 2 : xpFor(i); }
+  function rematch(i) { replay = true; st = state(i, 0, 0); }
   var open = false, held = false, over = false, clock = null, last = 0, chain = null;
   var duel = false;               // im Duell ruht der Boss-Kampf vollständig
 
@@ -114,7 +127,7 @@
     el.querySelector('img').onerror = function () { el.classList.add('noimg'); };
   }
   function winText() {
-    return allDone(st) ? 'Alle besiegt! Du hast alle ' + BOSSES.length + ' Bosse geschafft.' : 'Sieg! ' + BOSSES[st.i].name + ' ist besiegt.';
+    return allDone(st) && !replay ? 'Alle besiegt! Du hast alle ' + BOSSES.length + ' Bosse geschafft.' : 'Sieg! ' + BOSSES[st.i].name + ' ist besiegt.';
   }
   function paintToggles() {
     $$('.bosstoggle').forEach(function (t) {
@@ -155,8 +168,8 @@
     if (hp === 0) {
       var l = level(xp);
       setText('#bossWinText', winText());
-      setText('#bossWinXp', '+' + xpFor(st.i) + ' XP · Level ' + l.level);
-      setText('#bossNext', allDone(st) ? 'Neu starten' : 'Nächster Boss');
+      setText('#bossWinXp', '+' + gain(st.i) + ' XP · Level ' + l.level);
+      setText('#bossNext', allDone(replay ? load(store) : st) ? 'Neu starten' : 'Nächster Boss');
     }
     paintTime();
   }
@@ -201,7 +214,7 @@
     st = r.state;
     if (r.over) {
       over = true; chain = null; hideWord();
-      save(store, st); render();
+      persist(); render();
       announce('Zeit um! ' + BOSSES[st.i].name + ' steht wieder voll.');
       sound(function (a) { a.tone(220, 0.25, 0, 'triangle'); a.tone(165, 0.4, 0.25, 'triangle'); });
     } else paintTime();
@@ -214,8 +227,7 @@
 
   function onRep(ev) {
     if (duel) return;
-    var delta
- = ev.detail.delta, now = performance.now();
+    var delta = ev.detail.delta, now = performance.now();
     sync();
     if (delta < 0) { chain = null; hideWord(); }
     else chain = combo(chain, now);
@@ -224,10 +236,10 @@
     var before = st;
     st = damage(st, delta);
     var gained = won(st) && !won(before), lost = won(before) && !won(st);
-    if (gained) xp += xpFor(st.i);
-    if (lost) xp = Math.max(0, xp - xpFor(st.i));
-    if (gained || lost) saveXp(store, xp);
-    save(store, st);
+    if (gained) { xp += gain(st.i); bestBefore = best; best = Math.max(best, st.i + 1); }
+    if (lost) { xp = Math.max(0, xp - gain(st.i)); best = bestBefore; }
+    if (gained || lost) { saveXp(store, xp); saveBest(store, best); }
+    persist();
     render();
     if (hpLeft(st) < hpLeft(before)) {
       hit();
@@ -260,27 +272,41 @@
     if (!on) { box.innerHTML = ''; return; }
     // Gewonnener Boss: Karte zeigt schon den nächsten (nach dem letzten: alle besiegt)
     var done = allDone(st), view = won(st) && !done ? next(st) : st;
-    var b = BOSSES[view.i], l = level(xp);
+    var again = chosen !== null, b = BOSSES[again ? chosen : view.i], l = level(xp);
     var ex = pickLast || 'liegestuetze';
-    preload(view.i);
+    preload(again ? chosen : view.i);
     var row = BOSSES.map(function (o, i) {
-      var cls = done || i < view.i ? 'won' : i === view.i ? 'now' : 'locked';
-      var label = o.name + ': ' + (cls === 'won' ? 'besiegt' : cls === 'now' ? 'aktueller Gegner' : 'gesperrt');
-      return '<li class="' + cls + '" title="' + label + '">' + portrait(o) + '<span class="sronly">' + label + '</span></li>';
+      var now = !done && i === view.i, can = i < best, cls = now ? 'now' : can ? 'won' : 'locked';
+      if (again ? i === chosen : now) cls += ' sel';
+      var label = o.name + ': ' + (now ? 'aktueller Gegner' : can ? 'besiegt, nochmal kämpfen' : 'gesperrt');
+      return '<li class="' + cls + '" title="' + label + '">' + (now || can
+        ? '<button type="button" data-boss="' + i + '" aria-label="' + label + '" aria-pressed="' + (again ? i === chosen : now) + '">' + portrait(o) + '</button>'
+        : portrait(o) + '<span class="sronly">' + label + '</span>') + '</li>';
+
     }).join('');
     box.innerHTML = '<div class="fightcard">' + portrait(b) +
-      '<div class="fightinfo"><small>' + (done ? 'Alle besiegt!' : 'Boss ' + (view.i + 1) + ' von ' + BOSSES.length) + '</small><b>' + b.name + '</b>' +
-      '<span>' + b.hp + ' Leben' + (timeOn ? ' · ' + mmss(limit(view.i)) + ' min' : ' · ohne Zeitlimit') + '</span></div>' +
+      '<div class="fightinfo"><small>' + (again ? 'Revanche · halbe XP' : 'Boss ' + (view.i + 1) + ' von ' + BOSSES.length) + '</small><b>' + b.name + '</b>' +
+      '<span>' + b.hp + ' Leben' + (timeOn ? ' · ' + mmss(limit(again ? chosen : view.i)) + ' min' : ' · ohne Zeitlimit') + '</span></div>' +
       '<button type="button" class="gamebtn pickgo" data-ex="' + ex + '"' + (pickReps ? ' data-reps="' + esc(pickReps) + '"' : '') + '>Kämpfen<small>' + esc(EXBYID[ex].name) + '</small></button></div>' +
       '<div class="xpline"><b>Level ' + l.level + '</b><span>' + l.xp + ' XP · noch ' + l.need + ' bis Level ' + (l.level + 1) + '</span></div>' +
       '<div class="xpbar" aria-hidden="true"><span style="transform:scaleX(' + l.part + ')"></span></div>' +
+      (best ? '<p class="hint center">' + (done ? 'Alle besiegt! ' : '') + 'Tippe auf einen besiegten Boss, um nochmal gegen ihn zu kämpfen.</p>' : '') +
       '<ol class="bossrow" aria-label="Alle Bosse">' + row + '</ol>';
   }
 
   document.addEventListener('repcam:picker', function (ev) {
-    st = load(store); xp = loadXp(store);
+    replay = false; st = load(store); xp = loadXp(store); best = loadBest(store);
+    chosen = allDone(st) ? st.i : null;      // alle besiegt: Revanche gegen den letzten vorschlagen
     pickLast = ev.detail.exId; pickReps = ev.detail.reps;
     paintPicker();
+  });
+  $('#pickFight').addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-boss]');
+    if (!t) return;
+    var i = Number(t.dataset.boss);
+    chosen = !allDone(st) && i === (won(st) ? next(st) : st).i ? null : i;
+    paintPicker();
+    $('#pickFight [data-boss="' + i + '"]').focus({ preventScroll: true });
   });
   document.addEventListener('repcam:rep', onRep);
   document.addEventListener('repcam:reset', function () {
@@ -288,7 +314,7 @@
     chain = null; hideWord();
 
     if (!on) return;
-    over = false; st = resetCurrent(st); save(store, st); announce(''); clearConfetti(); render();
+    over = false; st = resetCurrent(st); persist(); announce(''); clearConfetti(); render();
   });
   document.addEventListener('repcam:open', function (ev) {
     duel = ev.detail.mode === 'duel';
@@ -297,9 +323,9 @@
       clearConfetti(); hideWord();
       return;
     }
-    st = load(store); xp = loadXp(store);
-
-    advance();
+    replay = false; st = load(store); xp = loadXp(store); best = bestBefore = loadBest(store);
+    if (on && chosen !== null) rematch(chosen); else advance();
+    chosen = null;
     open = true; held = false; over = false; chain = null;
     last = performance.now();
     clearInterval(clock); clock = setInterval(sync, 200);
@@ -309,12 +335,12 @@
   document.addEventListener('repcam:hold', function (ev) {
     sync();                       // bis hierher mit dem alten Zustand abrechnen
     held = ev.detail.on;
-    if (held && open) save(store, st);
+    if (held && open) persist();
   });
   document.addEventListener('repcam:close', function () {
     sync();
-    if (open) save(store, st);
-    open = false; over = false;
+    if (open) persist();
+    open = false; replay = false; over = false;
     clearInterval(clock); clock = null;
     clearConfetti(); hideWord();
   });
@@ -329,15 +355,22 @@
   $('#timeToggle').addEventListener('click', function () {
     sync();
     timeOn = !timeOn; over = false;
-    st = state(st.i, st.dmg, 0); save(store, st);
+    st = state(st.i, st.dmg, 0); persist();
     try { store.setItem(TIME_KEY, timeOn ? 'on' : 'off'); } catch (x) { /* ohne Speicher */ }
     render();
   });
   paintToggles();
   $('#bossNext').addEventListener('click', function () {
-    st = next(st); save(store, st); chain = null; clearConfetti(); hideWord(); render(); preload(st.i);
-    announce('Neuer Gegner: ' + BOSSES[st.i].name + ', ' + BOSSES[st.i].hp + ' Lebenspunkte.');
-    $('#camMore').focus({ preventScroll: true });
+    // Nach einer Revanche geht es beim aktuellen Gegner weiter
+    if (replay) { replay = false; st = load(store); advance(); } else { st = next(st); persist(); }
+    begin('Neuer Gegner: ');
   });
+  $('#bossAgain').addEventListener('click', function () { rematch(st.i); begin('Revanche: '); });
+  function begin(text) {
+    over = false; chain = null; bestBefore = best;
+    clearConfetti(); hideWord(); render(); preload(st.i);
+    announce(text + BOSSES[st.i].name + ', ' + hpLeft(st) + ' Lebenspunkte.');
+    $('#camMore').focus({ preventScroll: true });
+  }
   $('#bossRetry').addEventListener('click', retry);
 })();

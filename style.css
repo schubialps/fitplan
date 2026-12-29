@@ -335,11 +335,13 @@ html.camopen, html.camopen body { overflow: hidden; }
 .xpbar, .bossbar { overflow: hidden; background: #2e2e33; border-radius: 7px; }
 .xpbar { height: 8px; margin-top: 3px; }
 .xpbar span, .bossbar span { display: block; height: 100%; background: linear-gradient(90deg, #ffd34d, #fbb50b); transform-origin: left; }
-.bossrow { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; max-width: 480px; margin: 12px auto 0; padding: 0; list-style: none; }
+.bossrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; max-width: 360px; margin: 12px auto 0; padding: 0; list-style: none; }
 .bossrow li { position: relative; }
 .bossrow .face { border: 2px solid var(--line); }
-.bossrow .now .face { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.bossrow button { display: block; width: 100%; padding: 0; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; border-radius: 50%; }
+.bossrow .now .face { border-color: var(--gold); }
 .bossrow .won .face { border-color: var(--ok); }
+.bossrow .sel .face { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 12px var(--gold); }
 .bossrow .won::after { content: "✓"; position: absolute; right: -2px; bottom: -4px; width: 16px; height: 16px; font-size: 12px; font-weight: 900; line-height: 16px; text-align: center; color: #06210d; background: var(--ok); border-radius: 50%; }
 .bossrow .locked .face { filter: grayscale(1) brightness(.45); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }

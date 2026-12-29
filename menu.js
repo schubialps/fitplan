@@ -99,12 +99,12 @@
   /* ---------- Profil ---------- */
   function paintProfile() {
     var s = R.load(store), st = R.loadStats(store), now = new Date();
-    var B = window.BossLogic, boss = B.load(store), lvl = B.level(B.loadXp(store));
+    var B = window.BossLogic, lvl = B.level(B.loadXp(store));
     if (document.activeElement !== $('#profName')) $('#profName').value = name() === 'Du' ? '' : name();
     $('#profBody').innerHTML = rankCard(s) +
       '<div class="stats">' + stat(s.games, 'Duelle') + stat(s.w, 'Siege') + stat(st.total, 'Wdh. gesamt') + '</div>' +
       '<div class="stats">' + stat(R.streak(st, now), 'Tage in Folge') + stat(lvl.level, 'Boss-Level') + stat(lvl.xp, 'XP') + '</div>' +
-      '<p class="hint center">Bosse besiegt: ' + B.beaten(boss) + ' von ' + B.BOSSES.length + '</p>';
+      '<p class="hint center">Bosse besiegt: ' + B.loadBest(store) + ' von ' + B.BOSSES.length + '</p>';
   }
   function disarm() {
     clearTimeout(resetArmed); resetArmed = null;

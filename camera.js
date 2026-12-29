@@ -649,8 +649,7 @@
   }
 
   function init() {
-    box = $('#cam');
- video = $('#camVideo'); canvas = $('#camCanvas'); ctx = canvas.getContext('2d');
+    box = $('#cam'); video = $('#camVideo'); canvas = $('#camCanvas'); ctx = canvas.getContext('2d');
     video.muted = true;
     video.addEventListener('playing', function () { switching = false; syncHold(); });   // Kamerawechsel fertig
     video.addEventListener('loadedmetadata', layout);
