@@ -83,24 +83,37 @@ function figureSVG(ex) {
 }
 
 /* ====== Theme ====== */
+// Speichern, ohne dass gesperrter oder voller Speicher die Seite anhält
+function lsGet(k) { try { return localStorage.getItem(k); } catch (x) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (x) { /* ohne Speicher weiter */ } }
 (function () {
-  var t = localStorage.getItem('fit_theme');
-  if (t) document.documentElement.setAttribute('data-theme', t);
+  // Standard ist der dunkle Gold-Stil; eine ausdrücklich gespeicherte Wahl bleibt
+  function apply(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    $('meta[name=theme-color]').setAttribute('content', t === 'light' ? '#f6f4ef' : '#0b0b0b');
+  }
+  apply(lsGet('fit_theme') === 'light' ? 'light' : 'dark');
   $('#themeBtn').addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme') ||
-      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var nx = cur === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', nx);
-    localStorage.setItem('fit_theme', nx);
+    var nx = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    apply(nx);
+    lsSet('fit_theme', nx);
   });
 })();
+
 
 /* ====== Tabs ====== */
 function showView(v) {
   $$('.view').forEach(function (el) { el.hidden = el.id !== 'view-' + v; });
-  $$('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.view === v); });
+  $$('.tab').forEach(function (b) {
+    var on = b.dataset.view === v;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.documentElement.dataset.view = v;
   window.scrollTo(0, 0);
+  document.dispatchEvent(new CustomEvent('fit:view', { detail: { view: v } }));
 }
+
 $$('.tab').forEach(function (b) { b.addEventListener('click', function () { showView(b.dataset.view); }); });
 
 /* ====== Übungsbibliothek ====== */
@@ -194,10 +207,12 @@ var EQ_KEY = 'fit_equip';
 var ORDER = ['brust', 'trizeps', 'schultern', 'ruecken', 'bizeps', 'bauch', 'quadrizeps', 'beinbizeps', 'gesaess', 'waden'];
 var cur = null;
 var plans = [];
-try { plans = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (x) { plans = []; }
+try { plans = JSON.parse(lsGet(LS_KEY)) || []; } catch (x) { plans = []; }
+
 plans = (Array.isArray(plans) ? plans : []).filter(function (p) { return p && Array.isArray(p.days); });
 plans.forEach(function (p) { p.days.forEach(function (d) { d.items = (Array.isArray(d.items) ? d.items : []).filter(function (it) { return it && EXBYID[it.exId]; }); }); });
-function persist() { localStorage.setItem(LS_KEY, JSON.stringify(plans)); }
+function persist() { lsSet(LS_KEY, JSON.stringify(plans)); }
+
 function uid() { return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
 
 function buildPlanForm() {
@@ -375,10 +390,12 @@ function renderSaved() {
 function readEquip() { return { bett: $('#pBed').checked, erh: $('#pRaise').checked }; }
 function initEquip() {
   var s = null;
-  try { s = JSON.parse(localStorage.getItem(EQ_KEY)); } catch (x) { s = null; }
+  try { s = JSON.parse(lsGet(EQ_KEY)); } catch (x) { s = null; }
+
   if (s) { $('#pBed').checked = s.bett !== false; $('#pRaise').checked = s.erh !== false; }
   ['#pBed', '#pRaise'].forEach(function (id) {
-    $(id).addEventListener('change', function () { localStorage.setItem(EQ_KEY, JSON.stringify(readEquip())); if (cur) renderEditor(); });
+    $(id).addEventListener('change', function () { lsSet(EQ_KEY, JSON.stringify(readEquip())); if (cur) renderEditor(); });
+
   });
 }
 function initPlanner() {
@@ -401,4 +418,5 @@ function initPlanner() {
 
 initLibrary();
 initPlanner();
-showView('lib');
+showView('home');
+

@@ -98,8 +98,8 @@
     var show = barVisible();
     $('#timerBar').hidden = !show;
     var h = show ? $('#timerBar').offsetHeight : 0;
-    document.body.style.paddingBottom = show ? h + 'px' : '';
-    document.documentElement.style.setProperty('--barh', h + 'px');   // Kamera-Knopf sitzt darüber
+    document.documentElement.style.setProperty('--barh', h + 'px');   // Seite bekommt unten entsprechend mehr Platz
+
   }
   function render() {
     var hold = sw.item ? 'Anhalten' : 'Pause';
@@ -249,9 +249,11 @@
   on('#barSwStop', swDone);
   on('#barCdStop', cdReset);
   $$('#timerBar .bargo').forEach(function (b) {
-    b.addEventListener('click', function () { setMode(b.dataset.mode); showView('timer'); syncBar(); });
+    b.addEventListener('click', function () { setMode(b.dataset.mode); showView('timer'); });
+
   });
-  $$('.tab').forEach(function (b) { b.addEventListener('click', syncBar); });
+  document.addEventListener('fit:view', syncBar);
+
   $('#exlist').addEventListener('click', function (ev) {
     var b = ev.target.closest('.stopbtn');
     if (!b) return;
@@ -277,5 +279,8 @@
   // Für camera.js und boss.js: Ton und Wake Lock mitbenutzen
   window.fitAudio = { unlock: unlockAudio, tone: tone, tick: function () { tone(1320, 0.12); }, keepAwake: function (on) { awake = on; syncWake(); } };
 
+  window.fitToast = toast;
+
   setMode('sw'); render();
 })();
+

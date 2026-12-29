@@ -85,6 +85,8 @@
   } catch (x) { /* ohne Speicher */ }
   var st = load(store), xp = loadXp(store);
   var open = false, held = false, over = false, clock = null, last = 0, chain = null;
+  var duel = false;               // im Duell ruht der Boss-Kampf vollständig
+
   var wordT = null, wordN = 0, confettiT = null, preloaded = {};
   var pickLast = null, pickReps = null;
 
@@ -211,7 +213,9 @@
   }
 
   function onRep(ev) {
-    var delta = ev.detail.delta, now = performance.now();
+    if (duel) return;
+    var delta
+ = ev.detail.delta, now = performance.now();
     sync();
     if (delta < 0) { chain = null; hideWord(); }
     else chain = combo(chain, now);
@@ -280,12 +284,21 @@
   });
   document.addEventListener('repcam:rep', onRep);
   document.addEventListener('repcam:reset', function () {
+    if (duel) return;
     chain = null; hideWord();
+
     if (!on) return;
     over = false; st = resetCurrent(st); save(store, st); announce(''); clearConfetti(); render();
   });
-  document.addEventListener('repcam:open', function () {
+  document.addEventListener('repcam:open', function (ev) {
+    duel = ev.detail.mode === 'duel';
+    if (duel) {
+      ['#boss', '#bossStage', '#bossWin', '#bossFail'].forEach(function (s) { $(s).hidden = true; });
+      clearConfetti(); hideWord();
+      return;
+    }
     st = load(store); xp = loadXp(store);
+
     advance();
     open = true; held = false; over = false; chain = null;
     last = performance.now();

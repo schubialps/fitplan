@@ -1,15 +1,19 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark" data-view="home">
+
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
 <title>FitPlan – Übungen &amp; Trainingspläne</title>
 <meta name="claude:search" content="FitPlan ist eine deutsche Home-Workout-App mit Körpergewicht-Übungen: die meisten ohne Geräte, einige mit Bettkante oder Erhöhung. Jede Übung hat ein Strichmännchen-Bild, Zielmuskeln und Anleitung. Man filtert nach Muskelgruppen über eine Körperkarte, erstellt sich einen eigenen Trainingsplan und stoppt Zeiten mit Stoppuhr und Countdown. Fitness-Tracker, Workout-Planer.">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#0b0b0b">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FitPlan">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,18 +23,50 @@
 <header class="top no-print">
   <div class="wrap bar">
     <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Fit<b>Plan</b></span></div>
-    <nav class="tabs" aria-label="Bereiche">
-      <button class="tab active" data-view="lib" type="button">Übungen</button>
-      <button class="tab" data-view="plan" type="button">Trainingsplan</button>
-      <button class="tab" data-view="timer" type="button">Timer</button>
-    </nav>
-    <button id="themeBtn" class="btn icon" type="button" title="Hell/Dunkel wechseln" aria-label="Hell/Dunkel wechseln">&#9680;</button>
+    <button id="themeBtn"
+ class="btn icon" type="button" title="Hell/Dunkel wechseln" aria-label="Hell/Dunkel wechseln">&#9680;</button>
   </div>
 </header>
 
 <main class="wrap no-print">
-  <section id="view-lib" class="view">
+  <section id="view-home" class="view narrow">
+    <div id="homeBody"></div>
+  </section>
+
+  <section id="view-fight" class="view narrow" hidden>
+    <h1>Kampf</h1>
+    <p class="slogan">60 Sekunden. Gib alles.</p>
+    <div id="duelBody"></div>
+  </section>
+
+  <section id="view-rank" class="view narrow" hidden>
+    <h1>Rang</h1>
+    <p class="slogan">Oben wird die Luft dünn.</p>
+    <div id="seg" class="seg" role="tablist" aria-label="Rang-Ansicht">
+      <button type="button" role="tab" id="seg-rank" data-seg="rank" aria-controls="rankPane"><span aria-hidden="true">⚔️</span>Kampf-Rang</button>
+      <button type="button" role="tab" id="seg-board" data-seg="board" aria-controls="rankPane"><span aria-hidden="true">🏆</span>Bestenliste</button>
+      <button type="button" role="tab" id="seg-rec" data-seg="rec" aria-controls="rankPane"><span aria-hidden="true">⭐</span>Rekorde</button>
+    </div>
+    <div id="rankPane" role="tabpanel"></div>
+  </section>
+
+  <section id="view-profile" class="view narrow" hidden>
+    <h1>Profil</h1>
+    <p class="slogan">Dein Stand auf diesem Gerät.</p>
+    <div class="card stack">
+      <label>Dein Name (höchstens 16 Zeichen)<input id="profName" type="text" maxlength="16" autocomplete="nickname" placeholder="Du"></label>
+    </div>
+    <div id="profBody"></div>
+    <div class="stack profbtns">
+      <button type="button" id="profTheme" class="btn big">Hell / Dunkel wechseln</button>
+      <button type="button" id="profReset" class="btn big danger">Spielstand zurücksetzen</button>
+      <p class="hint center">Zurücksetzen löscht Rang, Duelle und Statistik. Pläne und Boss-Stand bleiben.</p>
+    </div>
+  </section>
+
+  <section id="view-lib" class="view" hidden>
     <h1>Übungsbibliothek</h1>
+
     <p class="hint">Die meisten Übungen funktionieren zu Hause ohne Geräte: du brauchst nur deinen Körper und den Boden. Für einige nutzt du eine Bettkante oder eine Erhöhung.</p>
     <div class="libtop">
       <div class="card filters">
@@ -130,10 +166,30 @@
 <div id="timerLive" class="sronly" role="status" aria-live="assertive"></div>
 <footer class="foot no-print">Hinweis: Allgemeine Trainingsvorschläge, keine medizinische Beratung. Bei Beschwerden bitte ärztlichen Rat einholen.</footer>
 
-<button type="button" id="camFab" class="camfab no-print" aria-haspopup="dialog">
-  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2.500-4h9L23 10h5v17H4z" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><circle cx="16" cy="14.500" r="2.400" fill="currentColor"/><path d="M11.500 17.500l4.500 1.800 4.500-1.800M16 19.300v2.500l-3 3.500m3-3.500l3 3.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <span>Kamera-Training</span>
-</button>
+<div id="actions" class="actions no-print" role="group" aria-label="Schnellstart">
+  <button type="button" id="actStart" class="act main" aria-haspopup="dialog" aria-label="Start: Kamera-Training">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5l2.500-4h9L23 10h5v17H4z" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><circle cx="16" cy="18" r="5" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>
+    <span><b>Start</b><small>Training</small></span>
+  </button>
+  <button type="button" id="actInvite" class="act" aria-label="Einladen: Freund">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M19 7v6M16 10h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span><b>Einladen</b><small>Freund</small></span>
+  </button>
+  <button type="button" id="actDuel" class="act" aria-label="Kampf: Duell">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 10-13h-7z" fill="currentColor"/></svg>
+    <span><b>Kampf</b><small>Duell</small></span>
+  </button>
+</div>
+
+<nav class="bottomnav no-print" aria-label="Bereiche">
+  <button type="button" class="tab active" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/></svg><span>Start</span></button>
+  <button type="button" class="tab" data-view="lib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Übungen</span></button>
+  <button type="button" class="tab" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17H6zM9 3h6v3H9zM9 11h6M9 15h6"/></svg><span>Plan</span></button>
+  <button type="button" class="tab" data-view="fight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l12 12M19 4L7 16M4 17l3 3M20 17l-3 3M5 4v4l3-1zM19 4v4l-3-1z"/></svg><span>Kampf</span></button>
+  <button type="button" class="tab" data-view="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 01-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 21h8l-1-4H9z"/></svg><span>Rang</span></button>
+  <button type="button" class="tab" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><span>Profil</span></button>
+</nav>
+
 
 <div id="pick" class="pick no-print" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
   <div class="pickhead">
@@ -175,7 +231,13 @@
           <p id="camErrorText"></p>
           <button type="button" id="camRetry" class="gamebtn">Erneut versuchen</button>
         </div>
+        <div id="duelCard" class="camcard duelcard" hidden>
+          <p id="duelCount" class="duelcount" aria-hidden="true"></p>
+          <p id="duelInfo" role="status"></p>
+          <button type="button" id="duelLos" class="gamebtn">Los</button>
+        </div>
         <div id="camManualSlot"></div>
+
         <button type="button" id="camTip" class="camtip" hidden></button>
         <div class="camfoot">
           <span id="camTrack" class="camtrack">Suche dich …</span>
@@ -184,6 +246,18 @@
       </div>
     </div>
     <div class="campanel">
+      <div id="duelHud" class="duelhud" role="group" aria-label="Duell-Stand" hidden>
+        <div class="duelscores">
+          <div><span id="duelMe">Du</span><b id="duelMine">0</b></div>
+          <span id="duelTime" class="bosstime" role="timer" aria-label="Restzeit">1:00</span>
+          <div><span id="duelOpp">Gegner</span><b id="duelTheirs">0</b></div>
+        </div>
+        <div class="duelbar" aria-hidden="true"><span id="duelFill"></span></div>
+        <p id="duelLead" class="duellead">Gleichstand</p>
+        <p id="duelUnrated" class="duelunrated" hidden>Ohne Wertung (von Hand gezählt)</p>
+        <p id="duelWarn" class="camhint"></p>
+      </div>
+
       <div id="boss" class="bosstop" role="group" aria-label="Boss-Kampf" hidden>
         <div class="bossline"><span id="bossName" class="bossname"></span><span id="bossTime" class="bosstime" role="timer" aria-label="Restzeit"></span><span id="bossHp" class="bosshp"></span></div>
         <div id="bossBar" class="bossbar" role="progressbar" aria-label="Lebenspunkte des Bosses" aria-valuemin="0"><span id="bossFill"></span></div>
@@ -226,6 +300,8 @@
     <p class="camhint">Das Bild bleibt auf deinem Gerät.</p>
   </div>
   <div id="camLive" class="sronly" aria-live="polite"></div>
+  <div id="duelLive" class="sronly" aria-live="assertive"></div>
+
   <div id="bossLive" class="sronly" aria-live="polite"></div>
 </div>
 
@@ -234,5 +310,9 @@
 <script src="app.js"></script>
 <script src="timer.js"></script>
 <script src="boss.js"></script>
+<script src="rank.js"></script>
+<script src="duel.js"></script>
+<script src="menu.js"></script>
+
 </body>
 </html>

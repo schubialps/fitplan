@@ -3,10 +3,13 @@
    Körpererkennung: MediaPipe Tasks Vision 0.10.35 (PoseLandmarker, Modell lite float16),
    liegt lokal unter vendor/mediapipe/. Spätere 1.x-Versionen senden Nutzungsdaten an Google,
    deshalb nicht einfach aktualisieren. Das Kamerabild bleibt auf dem Gerät.
-   Bedienung: ein schwebender Knopf öffnet die Übungsauswahl, sie startet die Kamera.
+   Bedienung: der START-Knopf der Aktionsreihe öffnet die Übungsauswahl, sie startet die Kamera.
+   Im Duell (open(..., {mode:'duel'})) steuert duel.js die Ansicht.
+
    Ereignisse werden erst nach DOMContentLoaded verbunden.
    Ereignisse auf document (z. B. für boss.js):
-   repcam:open {exId}, repcam:rep {delta, count, manual}, repcam:reset, repcam:close,
+   repcam:open {exId, mode}, repcam:rep
+ {delta, count, manual}, repcam:reset, repcam:close,
    repcam:hold {on} (Menü, Hintergrund, Kamerawechsel), repcam:picker {exId, reps} (Auswahl gezeichnet) */
 (function () {
   /* ---------- Zähllogik (ohne DOM) ---------- */
@@ -255,6 +258,8 @@
   var SND_KEY = 'fit_camsound', LAST_KEY = 'fit_camlast';
   var BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
   var box, video, canvas, ctx;
+  var pickOpener = null;          // Knopf, der die Auswahl geöffnet hat (bekommt den Fokus zurück)
+
   var ses = null;                 // offene Ansicht: { counter, conf, goal, opener }
   var stream = null, camReq = 0;  // camReq entwertet laufende getUserMedia-Anfragen
   var model = null, modelPromise = null, delegate = '', forceCpu = false;
@@ -562,8 +567,10 @@
     $('#pickList').innerHTML = html;
     emit('picker', { exId: last, reps: reps });
   }
-  function openPicker() {
+  function openPicker(opener) {
     if (ses) return;
+    pickOpener = opener && opener.focus ? opener : $('#actStart');
+
     renderPicker();
     fetchModel();
     $('#pick').hidden = false;
@@ -576,8 +583,9 @@
     $('#pick').hidden = true;
     $('#pickList').innerHTML = '';
     setBackground(null);
-    $('#camFab').focus({ preventScroll: true });
+    if (pickOpener) pickOpener.focus({ preventScroll: true });
   }
+
   function setMenu(on) {
     if ($('#camMenu').hidden === !on) return;
     $('#camMenu').hidden = !on;
@@ -586,11 +594,14 @@
     syncHold();
     $(on ? '#camMenuClose' : '#camMore').focus({ preventScroll: true });
   }
-  function open(id, reps, opener) {
-    var conf = CONF[id];
+  function open(id, reps, opener, opts) {
+    var conf = CONF[id], mode = (opts && opts.mode) || '';
     if (!conf || ses) return;
     if (window.fitAudio) window.fitAudio.unlock();
     ses = { counter: createRepCounter(conf), conf: conf, goal: parseGoal(reps), opener: opener };
+    box.classList.toggle('duel', mode === 'duel');
+    if (mode === 'duel') box.classList.add('noboss');
+
     frames = 0; switching = false; held = false;
     setText('#camName', EXBYID[id].name);
     var hint = conf.hint + (conf.note ? ' ' + conf.note : '');
@@ -601,11 +612,13 @@
     tipT = setTimeout(hideTip, TIP_MS);
     $('#camCount').classList.remove('pop');
     paintCount(); paintSound();
-    try { localStorage.setItem(LAST_KEY, id); } catch (x) { /* ohne Speicher */ }
+    if (!mode) { try { localStorage.setItem(LAST_KEY, id); } catch (x) { /* ohne Speicher */ } }
+
     box.hidden = false;
     layout();
     setBackground(box);
-    emit('open', { exId: id });
+    emit('open', { exId: id, mode: mode });
+
     $('#camClose').focus();
     if (window.fitAudio) window.fitAudio.keepAwake(true);
     startCamera();
@@ -627,20 +640,31 @@
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }
 
+  // Beginn eines Duells: Aufwärm-Wiederholungen zählen nicht
+  function resetCount() {
+    if (!ses) return;
+    ses.counter.reset();
+    hideTip();
+    paintCount();
+  }
+
   function init() {
-    box = $('#cam'); video = $('#camVideo'); canvas = $('#camCanvas'); ctx = canvas.getContext('2d');
+    box = $('#cam');
+ video = $('#camVideo'); canvas = $('#camCanvas'); ctx = canvas.getContext('2d');
     video.muted = true;
     video.addEventListener('playing', function () { switching = false; syncHold(); });   // Kamerawechsel fertig
     video.addEventListener('loadedmetadata', layout);
     video.addEventListener('resize', layout);          // Drehen des Geräts ändert das Videoformat
     window.addEventListener('resize', layout);
-    $('#camFab').addEventListener('click', openPicker);
+    $('#actStart').addEventListener('click', function () { openPicker($('#actStart')); });
+
     $('#pickClose').addEventListener('click', closePicker);
     $('#pickBody').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-ex]'); if (!b) return;
       var id = b.dataset.ex, reps = b.dataset.reps;
       closePicker();
-      open(id, reps, $('#camFab'));
+      open(id, reps, pickOpener);
+
     });
     $('#camMore').addEventListener('click', function () { setMenu(true); });
     $('#camMenuClose').addEventListener('click', function () { setMenu(false); });
@@ -685,6 +709,9 @@
 
   window.RepCam.open = open;
   window.RepCam.close = close;
+  window.RepCam.openPicker = openPicker;
+  window.RepCam.resetCount = resetCount;
+
   window.RepCam.soundOn = function () { return sound; };
   window.RepCam.info = function () { return { open: !!ses, frames: frames, delegate: delegate, model: !!model, live: !!stream, ms: Math.round(avgMs), held: held, tracked: tracked }; };
 })();
