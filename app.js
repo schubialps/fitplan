@@ -245,7 +245,7 @@ function generate(o) {
       p = allowed.filter(function (e) { return e.secondary.indexOf(m) >= 0; });
       warn.push('Für ' + MLABEL[m] + ' gibt es mit diesem Niveau und diesen Hilfsmitteln nur wenige oder keine passenden Übungen.');
     }
-    return mix(p);
+    return o.garmin ? Garmin.prefer(mix(p)) : mix(p);
   }
   var ms = ORDER.filter(function (k) { return o.muscles.indexOf(k) >= 0; });
   var n = o.days, groups = [];
@@ -282,7 +282,7 @@ function onGenerate(ev) {
   var msg = $('#pMsg'); msg.textContent = '';
   if (!muscles.length) { msg.textContent = 'Bitte wähle mindestens einen Muskel aus.'; return; }
   var level = $('#pLevel').value, days = +$('#pDays').value;
-  var g = generate({ muscles: muscles, level: level, days: days, equip: readEquip() });
+  var g = generate({ muscles: muscles, level: level, days: days, equip: readEquip(), garmin: $('#pGarmin').checked });
   var name = $('#pName').value.trim() || 'Mein Trainingsplan';
   cur = { id: cur && cur.id && $('#keepId').checked ? cur.id : null, name: name, level: level, days: g.days, created: Date.now() };
   msg.textContent = g.warn.join(' ');
@@ -292,6 +292,20 @@ function onGenerate(ev) {
 function sameMuscleOptions(exId, have) {
   var e = EXBYID[exId], k = e.primary[0];
   return EXERCISES.filter(function (x) { return x.id === exId || (x.primary.indexOf(k) >= 0 && hasEquip(x, have)); });
+}
+var GARMIN_HELP = '<details class="card garminhelp no-print"><summary>So kommt der Plan auf die Garmin-Uhr</summary>' +
+  '<p><b>Mit Computer:</b></p><ol><li>Beim Trainingstag auf „Datei für Garmin-Uhr“ tippen.</li><li>Uhr per USB-Kabel anschließen und die Datei in den Ordner GARMIN/NewFiles kopieren. Fehlt der Ordner, nimm GARMIN/Workouts.</li><li>Uhr trennen. Das Training steht dann in der Kraft-Aktivität unter Trainings.</li></ol>' +
+  '<p><b>Nur mit Handy:</b> „Garmin-Liste kopieren“ und das Training in Garmin Connect als Krafttraining nachbauen. Die Übungen heißen dort wie in der Liste.</p>' +
+  '<p class="hint">Garmin Connect selbst kann die Datei nicht importieren. Deine Uhr muss Kraft-Trainings unterstützen. Bei Bereichen wie 10–12 gilt der höhere Wert als Ziel. „Ähnlich“ heißt: Garmin kennt die Übung nicht genau und zeigt eine verwandte.</p></details>';
+function copyText(s) {
+  function old() {
+    var t = document.createElement('textarea'); t.value = s; t.className = 'sronly';
+    document.body.appendChild(t); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+    t.remove(); return ok;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(function () { return true; }, old);
+  return Promise.resolve(old());
 }
 function renderEditor() {
   var box = $('#editor');
@@ -307,7 +321,7 @@ function renderEditor() {
       var e = EXBYID[it.exId];
       var opts = sameMuscleOptions(it.exId, have).map(function (x) { return '<option value="' + x.id + '"' + (x.id === it.exId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
       html += '<div class="row" data-d="' + di + '" data-i="' + ii + '"><div class="rthumb">' + figureSVG(Object.assign({}, e, { poses: [e.poses[e.poses.length - 1]] })) + '</div>' +
-        '<div class="rmain"><select class="swap" aria-label="Übung tauschen">' + opts + '</select><small>' + mlist(e.primary) + '</small></div>' +
+        '<div class="rmain"><select class="swap" aria-label="Übung tauschen">' + opts + '</select><small>' + mlist(e.primary) + '</small><small class="garmin">' + esc(Garmin.label(e.id)) + '</small></div>' +
         '<label class="num">Sätze<input type="number" min="1" max="10" data-f="sets" value="' + it.sets + '"></label>' +
         '<label class="num">Wdh.<input type="text" data-f="reps" value="' + esc(it.reps) + '"></label>' +
         '<label class="num">Pause (s)<input type="number" min="0" max="600" step="5" data-f="rest" value="' + it.rest + '"></label>' +
@@ -319,9 +333,10 @@ function renderEditor() {
     var addOpts = MUSCLES.map(function (m) {
       return '<optgroup label="' + m.label + '">' + EXERCISES.filter(function (x) { return x.primary[0] === m.key && hasEquip(x, have); }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</optgroup>';
     }).join('');
-    html += '</div><div class="addrow no-print"><select class="addsel" aria-label="Übung hinzufügen">' + addOpts + '</select><button type="button" class="btn addbtn" data-d="' + di + '">+ Hinzufügen</button></div></section>';
+    html += '</div><div class="addrow no-print"><select class="addsel" aria-label="Übung hinzufügen">' + addOpts + '</select><button type="button" class="btn addbtn" data-d="' + di + '">+ Hinzufügen</button></div>' +
+      (d.items.length ? '<div class="garminrow no-print"><button type="button" class="btn gfit" data-d="' + di + '">Datei für Garmin-Uhr</button><button type="button" class="btn gtext" data-d="' + di + '">Garmin-Liste kopieren</button></div>' : '') + '</section>';
   });
-  html += '</div>';
+  html += '</div>' + GARMIN_HELP;
   box.innerHTML = html;
   renderPrint();
 }
@@ -355,6 +370,8 @@ function onEditorEvents() {
   box.addEventListener('click', function (ev) {
     var t = ev.target;
     if (t.id === 'savePlan') { savePlan(); }
+    else if (t.classList.contains('gfit')) { window.fitToast('Gespeichert: ' + Garmin.download(cur, +t.dataset.d)); }
+    else if (t.classList.contains('gtext')) { copyText(Garmin.text(cur.days[+t.dataset.d])).then(function (ok) { window.fitToast(ok ? 'Garmin-Liste kopiert.' : 'Kopieren hat nicht geklappt.'); }); }
     else if (t.id === 'printPlan') { renderPrint(); window.print(); }
     else if (t.classList.contains('del')) {
       var row = t.closest('.row'); cur.days[+row.dataset.d].items.splice(+row.dataset.i, 1); renderEditor();
@@ -387,13 +404,13 @@ function renderSaved() {
       '<div class="btns"><button class="btn open" type="button">Öffnen</button><button class="btn danger delplan" type="button">Löschen</button></div></div>';
   }).join('');
 }
-function readEquip() { return { bett: $('#pBed').checked, erh: $('#pRaise').checked }; }
+function readEquip() { return { bett: $('#pBed').checked, erh: $('#pRaise').checked, garmin: $('#pGarmin').checked }; }
 function initEquip() {
   var s = null;
   try { s = JSON.parse(lsGet(EQ_KEY)); } catch (x) { s = null; }
 
-  if (s) { $('#pBed').checked = s.bett !== false; $('#pRaise').checked = s.erh !== false; }
-  ['#pBed', '#pRaise'].forEach(function (id) {
+  if (s) { $('#pBed').checked = s.bett !== false; $('#pRaise').checked = s.erh !== false; $('#pGarmin').checked = s.garmin !== false; }
+  ['#pBed', '#pRaise', '#pGarmin'].forEach(function (id) {
     $(id).addEventListener('change', function () { lsSet(EQ_KEY, JSON.stringify(readEquip())); if (cur) renderEditor(); });
 
   });

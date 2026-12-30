@@ -123,6 +123,10 @@ input[type=checkbox] { accent-color: var(--fill); width: 18px; height: 18px; }
 .num input { width: 100%; font-size: .95rem; }
 .addrow { display: flex; gap: 8px; margin-top: 10px; }
 .addrow select { flex: 1; }
+.garminrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.garminrow .btn { flex: 1 1 160px; }
+.garminhelp { margin-top: 14px; }
+.garminhelp summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .saveditem { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .saveditem small { color: var(--muted); }
 .foot { text-align: center; color: var(--muted); font-size: .8rem; padding: 20px 16px 30px; }
